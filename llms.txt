@@ -10,7 +10,7 @@
 ## Quick start
 
 ```bash
-uv tool install git+https://github.com/jmishra01/mdresume
+uv tool install mdresume-cli
 mdresume init my-resume --no-git
 cd my-resume
 mdresume

@@ -33,7 +33,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
-      - run: uv tool install git+https://github.com/jmishra01/mdresume
+      - run: uv tool install "mdresume-cli>=0.2.0"
       - name: Build the resume
         run: |
           mdresume resume.md --output-dir _site
