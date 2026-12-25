@@ -49,6 +49,7 @@ class Resume:
     intro: str = ""
     sections: list[Section] = field(default_factory=list)
     sidebar: list[Section] = field(default_factory=list)
+    sidebar_position: str = "right"
     meta: dict = field(default_factory=dict)
 
 
@@ -115,6 +116,9 @@ def parse(text: str) -> Resume:
 
 def _move_to_sidebar(resume: Resume) -> None:
     """Move the sections named by `sidebar` out of the main column, in the order given."""
+    resume.sidebar_position = _text(resume.meta, "sidebar-position").lower() or "right"
+    if resume.sidebar_position not in ("left", "right"):
+        raise ResumeError("'sidebar-position' must be 'left' or 'right'.")
     names = resume.meta.get("sidebar") or []
     if isinstance(names, str):
         names = [names]

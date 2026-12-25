@@ -83,11 +83,14 @@ All details at the top are optional. `lang` is also accepted (default `en`). Wit
 
 ### Two columns
 
-List the sections to show in a narrow column on the right. This works with every theme:
+List the sections to show in a narrow column. This works with every theme:
 
 ```yaml
 sidebar: [Skills, Education]
+sidebar-position: left
 ```
+
+`sidebar-position` is `left` or `right`. Without it, the sidebar is on the right.
 
 They appear in the order you list them, and the other sections stay in the main column. Case
 does not matter. In the PDF's text, the main column comes before the sidebar, but some resume

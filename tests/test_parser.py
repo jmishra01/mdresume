@@ -80,3 +80,10 @@ def test_sidebar_moves_sections_in_the_order_given():
 def test_bad_sidebar_is_reported(value, message):
     with pytest.raises(ResumeError, match=message):
         parse(SIDEBAR.format(value))
+
+
+def test_sidebar_position():
+    assert parse(SIDEBAR.format("[Education]")).sidebar_position == "right"
+    assert parse(SIDEBAR.format("[Education]\nsidebar-position: Left")).sidebar_position == "left"
+    with pytest.raises(ResumeError, match="'left' or 'right'"):
+        parse(SIDEBAR.format("[Education]\nsidebar-position: top"))

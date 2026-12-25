@@ -57,6 +57,9 @@ th, td { text-align: left; padding: 2pt 8pt 2pt 0; vertical-align: top; }
 
 /* Two columns, when the resume lists sections under `sidebar`. */
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) var(--sidebar-width); column-gap: var(--sidebar-gap); }
+.sidebar-left .columns { grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
+.sidebar-left .main-column { grid-area: 1 / 2; }
+.sidebar-left .sidebar { grid-area: 1 / 1; }
 .sidebar .entry-header { display: block; }
 .sidebar .entry-date { text-align: left; white-space: normal; }
 
