@@ -144,7 +144,7 @@ def test_real_pdfs_are_read_without_false_problems(tmp_path):
         resume = parse(source)
         target = tmp_path / f"{number}.pdf"
         pdf.write_pdf(render(resume, theme), target)
-        return theme, [f.message for f in check(resume, "\n".join(pdf.read_pages(target))) if f.problem]
+        return theme, [f.message for f in check(resume, pdf.read_text(target)) if f.problem]
 
     jobs = [(theme, source) for theme in themes() for source in (RESUME, long)]
     with ThreadPoolExecutor(2) as pool:

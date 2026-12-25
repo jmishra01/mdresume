@@ -1,11 +1,10 @@
 import http.client
-import json
 import threading
 import time
 
 import pytest
 
-from mdresume import cli, pdf
+from mdresume import cli
 from mdresume.preview import Preview
 
 
@@ -50,37 +49,28 @@ def test_open_tab_is_told_about_a_change(preview):
     connection.close()
 
 
-def test_open_tab_gets_the_pdf_pages_without_a_reload(preview):
-    preview.show("<p>Jane</p>")
-    connection = http.client.HTTPConnection("127.0.0.1", preview.port, timeout=5)
-    connection.request("GET", "/.mdresume/events")
-    stream = connection.getresponse()
-    version = stream.readline().decode().split()[1]
-    stream.readline()
-    preview.show_pages(["One\nline", "Zoë"])
-    assert stream.readline() == b"event: pages\n"
-    sent = json.loads(stream.readline().decode().removeprefix("data: "))
-    assert sent == {"version": version, "pages": ["One\nline", "Zoë"]}
-    connection.close()
-
-    # An error keeps the page, so its breaks still apply. A new page clears them.
-    preview.fail("bad")
-    assert preview.wait(("", None), 0)[1] == ["One\nline", "Zoë"]
-    preview.show("<p>new</p>")
-    assert preview.wait(("", None), 0)[1] is None
+def test_page_loads_the_script_that_shows_sheets(preview):
+    path = "/.mdresume/pages.js"
+    assert f'import {{ showPages }} from "{path}"' in get(preview)[1]
+    status, script = get(preview, path)
+    assert status == 200 and "export function showPages" in script
 
 
-@pytest.mark.skipif(not pdf.find_browser(), reason="no Chromium-based browser")
-def test_watch_build_sends_the_text_of_each_pdf_page(preview):
+def test_preview_is_tightened_like_the_pdf(preview, monkeypatch):
     source = preview.root / "resume.md"
-    source.write_text("# J\n\n## A\n\n" + "Line\n\n" * 90 + "Last\n")
+    source.write_text("# Jane\n")
+    steps = iter([6, 6, 0])
+    monkeypatch.setattr(cli, "write_fitted_pdf", lambda *args: (1, next(steps), 1))
+    shown = []
+    monkeypatch.setattr(preview, "show", shown.append)
     args = cli.argparse.Namespace(
         file=source, css=None, version=None, theme=None, public=False, output_dir=None,
-        format="pdf", fit=None, max_pages=None,
+        format="pdf", fit=1, max_pages=None,
     )
-    cli.build(args, preview)
-    pages = preview.wait(("", None), 0)[1]
-    assert len(pages) > 1 and pages[0].startswith("J") and pages[-1].endswith("Last")
+    for _ in range(3):
+        cli.build(args, preview)
+    # Later builds start from the last step, so the preview changes only when the step does.
+    assert ["8.5pt" in html for html in shown] == [False, True, True, True, False]
 
 
 def test_serves_only_page_assets_inside_the_folder(preview):

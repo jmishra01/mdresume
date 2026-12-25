@@ -5,7 +5,7 @@ Turn a Markdown file into a well-structured PDF and HTML resume, styled with CSS
 ## Use it in your browser
 
 The web app at <https://jmishra01.github.io/mdresume/> needs no install. Write on one side, see
-the resume on the other, and save it as a PDF, HTML or Markdown file. Your text stays in your
+the resume on the other as sheets of paper, and save it as a PDF, HTML or Markdown file. Your text stays in your
 browser. It takes the same Markdown and CSS as the command below, except that images need a
 full `https://` address.
 
@@ -61,10 +61,9 @@ mdresume
 Markdown or CSS. The preview is served only on your own computer, normally at
 `http://127.0.0.1:8765/`. Build errors show at the bottom of the page. Press Ctrl+C to stop.
 
-Once the PDF is ready, the preview shows its page count and a dashed line where each new page
-begins. The places come from the PDF itself, so they are right even though the preview is spaced
-differently. With a sidebar, the lines are for the main column. There are none with
-`--format html`, or where a page begins with text that cannot be matched, such as Arabic or Hindi.
+The preview shows separate sheets of paper, broken where the PDF breaks. It is laid out by your
+own browser, so its fonts can still move a line. A browser that cannot do this shows one
+continuous page instead. The HTML file is always one continuous page.
 
 ### Check your resume
 
@@ -88,7 +87,7 @@ cannot be read back reliably.
 PDF fits. The main text never goes below 8.5pt. If the resume still does not fit, you get a
 warning and the PDF keeps its normal size, so trim some content.
 
-Only the PDF changes, not the HTML or the live preview. Page margins stay as they are, and so do
+Only the PDF and the live preview change, not the HTML. Page margins stay as they are, and so do
 sizes and gaps you set directly in `resume.css`, rather than through its variables. Fitting
 prints the PDF up to six times, so it takes longer than a normal build.
 

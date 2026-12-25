@@ -1,13 +1,18 @@
+import { showPages } from "./pages.js";
+
 const $ = (id) => document.getElementById(id);
 const editors = { markdown: $("markdown"), css: $("css") };
 const page = $("page");
 const PAGE_WIDTH = 860; // A4 plus a margin; the preview is scaled to fit its pane
+// Avoids a flash of the resume before it is laid out as pages.
+const WAITING = "<style>@media screen { .resume { visibility: hidden; } }</style>";
 const APP_TITLE = document.title;
 
 let built = null; // the last resume that built without an error
 let busy = false;
 let again = false;
 let timer = 0;
+let layOut = null; // set while a new preview waits to be shown as pages
 let theme = recall("theme") || ""; // empty means the theme named in the file
 
 // ---- Drafts, kept in this browser only ----
@@ -85,9 +90,18 @@ function show(result) {
   $("save-html").disabled = $("save-pdf").disabled = false;
 
   const scroll = page.contentWindow?.scrollY || 0;
-  page.onload = () => page.contentWindow.scrollTo(0, scroll);
+  page.onload = () => {
+    layOut = () => {
+      if (!page.offsetWidth) return; // hidden while editing on a phone, so it has no sizes yet
+      layOut = null;
+      page.contentDocument.querySelector("style").remove(); // WAITING
+      showPages(page.contentDocument);
+      page.contentWindow.scrollTo(0, scroll);
+    };
+    layOut();
+  };
   // Links open in a new tab instead of replacing the preview.
-  page.srcdoc = result.html.replace("<head>", '<head><base target="_blank">');
+  page.srcdoc = result.html.replace("<head>", `<head><base target="_blank">${WAITING}`);
   page.hidden = false;
 }
 
@@ -201,6 +215,7 @@ new ResizeObserver(([{ contentRect: { width, height } }]) => {
   page.style.width = `${width / scale}px`;
   page.style.height = `${height / scale}px`;
   page.style.transform = `scale(${scale})`;
+  layOut?.();
 }).observe($("preview"));
 
 // ---- Start ----

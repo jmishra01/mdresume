@@ -15,7 +15,7 @@ from .check import check
 from .fit import SMALLEST_TEXT, describe, fit_css, write_fitted_pdf
 from .history import add_workflow, start_history
 from .parser import Resume, parse
-from .pdf import read_pages, write_pdf
+from .pdf import read_text, write_pdf
 from .preview import Preview
 from .public import check_hidden, hide_private
 from .render import DEFAULT_THEME, render, themes
@@ -109,7 +109,7 @@ def _check(argv: list[str]) -> int:
     with tempfile.TemporaryDirectory(prefix="mdresume-check-", ignore_cleanup_errors=True) as tmp:
         target = Path(tmp, "resume.pdf")
         pages = write_pdf(render(resume, theme, css, _base_url(args.file)), target)
-        text = "\n".join(read_pages(target))
+        text = read_text(target)
     if args.text:
         print(text)
         return 0
@@ -198,7 +198,7 @@ def build(args, preview: Preview | None = None) -> None:
     hidden = hide_private(resume) if args.public else {}
     check_hidden(render(resume, theme, css), hidden)
     if preview:  # before the PDF, which takes a few seconds
-        preview.show(render(resume, theme, css))
+        preview.show(render(resume, theme, css, fit_css=fit_css(preview.fit_step)))
 
     out_dir = args.output_dir or source.parent
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -222,8 +222,9 @@ def build(args, preview: Preview | None = None) -> None:
             )
         else:
             pages = write_pdf(render(resume, theme, css, base_url), target)
-        if preview:
-            preview.show_pages(read_pages(target))
+        if preview and step != preview.fit_step:
+            preview.fit_step = step
+            preview.show(render(resume, theme, css, fit_css=fit_css(step)))
         how = f", fitted with {describe(step)}" if step else ""
         print(f"Created {target} ({pages} page{'s' if pages != 1 else ''}{how})")
         if args.fit and pages > args.fit:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import threading
 from html import escape
@@ -15,6 +14,7 @@ from urllib.parse import unquote, urlsplit
 HOST = "127.0.0.1"
 PORT = 8765
 _EVENTS = "/.mdresume/events"
+_PAGES = "/.mdresume/pages.js"
 # Only files a resume page can use are served, not everything in the folder.
 _ASSETS = {
     ".avif": "image/avif", ".gif": "image/gif", ".ico": "image/x-icon", ".jpeg": "image/jpeg",
@@ -22,7 +22,17 @@ _ASSETS = {
     ".otf": "font/otf", ".ttf": "font/ttf", ".woff": "font/woff", ".woff2": "font/woff2",
     ".css": "text/css; charset=utf-8",
 }
-_SCRIPT = (files("mdresume") / "templates" / "preview.js").read_text(encoding="utf-8")
+_SCRIPT = """
+<script>
+new EventSource("%s").onmessage = (event) => {
+  if (event.data !== "%s") location.reload();
+};
+</script>
+<script type="module">
+import { showPages } from "%s";
+addEventListener("resize", showPages(document));
+</script>
+"""
 _ERROR = """
 <pre style="position: fixed; inset: auto 0 0; margin: 0; padding: 12px 16px; background: #8a1c1c;
 color: #fff; font: 14px/1.4 monospace; white-space: pre-wrap">%s</pre>
@@ -39,7 +49,7 @@ class Preview(ThreadingTCPServer):
         self.root = root.resolve()
         self._html = "<!DOCTYPE html><title>Resume</title><p>Building…</p>"
         self._error = ""
-        self._pages: list[str] | None = None
+        self.fit_step = 0  # how much the last PDF was tightened by --fit
         self._changed = threading.Condition()
         self._set_version()
         try:
@@ -57,21 +67,15 @@ class Preview(ThreadingTCPServer):
         self.server_close()
 
     def show(self, html: str) -> None:
-        self._update(html, "", None)
+        self._update(html, "")
 
     def fail(self, message: str) -> None:
         """Show an error over the last good page."""
-        self._update(self._html, message, self._pages)
+        self._update(self._html, message)
 
-    def show_pages(self, texts: list[str]) -> None:
-        """Mark where the PDF's pages begin, given the text of each. Open tabs do not reload."""
+    def _update(self, html: str, error: str) -> None:
         with self._changed:
-            self._pages = texts
-            self._changed.notify_all()
-
-    def _update(self, html: str, error: str, pages: list[str] | None) -> None:
-        with self._changed:
-            self._html, self._error, self._pages = html, error, pages
+            self._html, self._error = html, error
             self._set_version()
             self._changed.notify_all()
 
@@ -82,14 +86,13 @@ class Preview(ThreadingTCPServer):
     def page(self) -> str:
         with self._changed:
             error = _ERROR % escape(self._error) if self._error else ""
-            script = _SCRIPT.replace("{{version}}", self._version).replace("{{events}}", _EVENTS)
-            return f"{self._html}{error}\n<script>\n{script}</script>\n"
+            return self._html + error + _SCRIPT % (_EVENTS, self._version, _PAGES)
 
-    def wait(self, seen: tuple, timeout: float) -> tuple[str, list[str] | None]:
-        """Return the current version and its PDF pages, waiting for a change from `seen`."""
+    def wait(self, seen: str, timeout: float) -> str:
+        """Return the current version, waiting for one that differs from `seen`."""
         with self._changed:
-            self._changed.wait_for(lambda: (self._version, self._pages) != seen, timeout)
-            return self._version, self._pages
+            self._changed.wait_for(lambda: self._version != seen, timeout)
+            return self._version
 
     def handle_error(self, request, client_address) -> None:
         pass  # usually a closed tab; a traceback would only hide the build output
@@ -109,6 +112,9 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(self.server.page().encode("utf-8"), "text/html; charset=utf-8")
         elif path == _EVENTS:
             self._events()
+        elif path == _PAGES:
+            script = files("mdresume") / "templates" / "pages.js"
+            self._send(script.read_bytes(), "text/javascript; charset=utf-8")
         else:
             self._asset(path)
 
@@ -137,17 +143,12 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        seen: tuple = ("", None)
+        seen = ""
         while True:
-            version, pages = current = self.server.wait(seen, timeout=15)
-            message = ""
-            if version != seen[0]:
-                message += f"data: {version}\n\n"
-            if pages is not None and current != seen:
-                message += f"event: pages\ndata: {json.dumps({'version': version, 'pages': pages})}\n\n"
+            version = self.server.wait(seen, timeout=15)
             # The comment line finds out whether the tab is still open.
-            self.wfile.write((message or ": ping\n\n").encode())
-            seen = current
+            self.wfile.write(b": ping\n\n" if version == seen else f"data: {version}\n\n".encode())
+            seen = version
 
     def log_message(self, *args) -> None:
         pass
