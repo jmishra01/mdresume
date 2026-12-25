@@ -61,6 +61,11 @@ mdresume
 Markdown or CSS. The preview is served only on your own computer, normally at
 `http://127.0.0.1:8765/`. Build errors show at the bottom of the page. Press Ctrl+C to stop.
 
+Once the PDF is ready, the preview shows its page count and a dashed line where each new page
+begins. The places come from the PDF itself, so they are right even though the preview is spaced
+differently. With a sidebar, the lines are for the main column. There are none with
+`--format html`, or where a page begins with text that cannot be matched, such as Arabic or Hindi.
+
 ### Check your resume
 
 `mdresume check` makes the PDF, reads its text back as a resume scanner would, and reports what it

@@ -59,6 +59,7 @@ mdresume --watch
 ```
 
 A preview opens in your browser and reloads each time you save `resume.md` or `resume.css`.
+A moment later, it shows how many pages the PDF has, and a dashed line where each new one begins.
 Mistakes show at the bottom of the page. Leave it running while you follow the next steps, and
 press Ctrl+C when you want to stop.
 

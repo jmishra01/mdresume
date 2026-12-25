@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 from html import escape
 from http.server import BaseHTTPRequestHandler
+from importlib.resources import files
 from pathlib import Path
 from socketserver import ThreadingTCPServer
 from urllib.parse import unquote, urlsplit
@@ -20,13 +22,7 @@ _ASSETS = {
     ".otf": "font/otf", ".ttf": "font/ttf", ".woff": "font/woff", ".woff2": "font/woff2",
     ".css": "text/css; charset=utf-8",
 }
-_RELOAD = """
-<script>
-new EventSource("%s").onmessage = (event) => {
-  if (event.data !== "%s") location.reload();
-};
-</script>
-"""
+_SCRIPT = (files("mdresume") / "templates" / "preview.js").read_text(encoding="utf-8")
 _ERROR = """
 <pre style="position: fixed; inset: auto 0 0; margin: 0; padding: 12px 16px; background: #8a1c1c;
 color: #fff; font: 14px/1.4 monospace; white-space: pre-wrap">%s</pre>
@@ -43,6 +39,7 @@ class Preview(ThreadingTCPServer):
         self.root = root.resolve()
         self._html = "<!DOCTYPE html><title>Resume</title><p>Building…</p>"
         self._error = ""
+        self._pages: list[str] | None = None
         self._changed = threading.Condition()
         self._set_version()
         try:
@@ -60,15 +57,21 @@ class Preview(ThreadingTCPServer):
         self.server_close()
 
     def show(self, html: str) -> None:
-        self._update(html, "")
+        self._update(html, "", None)
 
     def fail(self, message: str) -> None:
         """Show an error over the last good page."""
-        self._update(self._html, message)
+        self._update(self._html, message, self._pages)
 
-    def _update(self, html: str, error: str) -> None:
+    def show_pages(self, texts: list[str]) -> None:
+        """Mark where the PDF's pages begin, given the text of each. Open tabs do not reload."""
         with self._changed:
-            self._html, self._error = html, error
+            self._pages = texts
+            self._changed.notify_all()
+
+    def _update(self, html: str, error: str, pages: list[str] | None) -> None:
+        with self._changed:
+            self._html, self._error, self._pages = html, error, pages
             self._set_version()
             self._changed.notify_all()
 
@@ -79,13 +82,14 @@ class Preview(ThreadingTCPServer):
     def page(self) -> str:
         with self._changed:
             error = _ERROR % escape(self._error) if self._error else ""
-            return self._html + error + _RELOAD % (_EVENTS, self._version)
+            script = _SCRIPT.replace("{{version}}", self._version).replace("{{events}}", _EVENTS)
+            return f"{self._html}{error}\n<script>\n{script}</script>\n"
 
-    def wait(self, seen: str, timeout: float) -> str:
-        """Return the current version, waiting for one that differs from `seen`."""
+    def wait(self, seen: tuple, timeout: float) -> tuple[str, list[str] | None]:
+        """Return the current version and its PDF pages, waiting for a change from `seen`."""
         with self._changed:
-            self._changed.wait_for(lambda: self._version != seen, timeout)
-            return self._version
+            self._changed.wait_for(lambda: (self._version, self._pages) != seen, timeout)
+            return self._version, self._pages
 
     def handle_error(self, request, client_address) -> None:
         pass  # usually a closed tab; a traceback would only hide the build output
@@ -133,12 +137,17 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        seen = ""
+        seen: tuple = ("", None)
         while True:
-            version = self.server.wait(seen, timeout=15)
+            version, pages = current = self.server.wait(seen, timeout=15)
+            message = ""
+            if version != seen[0]:
+                message += f"data: {version}\n\n"
+            if pages is not None and current != seen:
+                message += f"event: pages\ndata: {json.dumps({'version': version, 'pages': pages})}\n\n"
             # The comment line finds out whether the tab is still open.
-            self.wfile.write(b": ping\n\n" if version == seen else f"data: {version}\n\n".encode())
-            seen = version
+            self.wfile.write((message or ": ping\n\n").encode())
+            seen = current
 
     def log_message(self, *args) -> None:
         pass

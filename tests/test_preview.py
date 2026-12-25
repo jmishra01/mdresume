@@ -1,10 +1,11 @@
 import http.client
+import json
 import threading
 import time
 
 import pytest
 
-from mdresume import cli
+from mdresume import cli, pdf
 from mdresume.preview import Preview
 
 
@@ -47,6 +48,39 @@ def test_open_tab_is_told_about_a_change(preview):
     assert second != first
     assert second.decode().split()[1] in get(preview)[1]
     connection.close()
+
+
+def test_open_tab_gets_the_pdf_pages_without_a_reload(preview):
+    preview.show("<p>Jane</p>")
+    connection = http.client.HTTPConnection("127.0.0.1", preview.port, timeout=5)
+    connection.request("GET", "/.mdresume/events")
+    stream = connection.getresponse()
+    version = stream.readline().decode().split()[1]
+    stream.readline()
+    preview.show_pages(["One\nline", "Zoë"])
+    assert stream.readline() == b"event: pages\n"
+    sent = json.loads(stream.readline().decode().removeprefix("data: "))
+    assert sent == {"version": version, "pages": ["One\nline", "Zoë"]}
+    connection.close()
+
+    # An error keeps the page, so its breaks still apply. A new page clears them.
+    preview.fail("bad")
+    assert preview.wait(("", None), 0)[1] == ["One\nline", "Zoë"]
+    preview.show("<p>new</p>")
+    assert preview.wait(("", None), 0)[1] is None
+
+
+@pytest.mark.skipif(not pdf.find_browser(), reason="no Chromium-based browser")
+def test_watch_build_sends_the_text_of_each_pdf_page(preview):
+    source = preview.root / "resume.md"
+    source.write_text("# J\n\n## A\n\n" + "Line\n\n" * 90 + "Last\n")
+    args = cli.argparse.Namespace(
+        file=source, css=None, version=None, theme=None, public=False, output_dir=None,
+        format="pdf", fit=None, max_pages=None,
+    )
+    cli.build(args, preview)
+    pages = preview.wait(("", None), 0)[1]
+    assert len(pages) > 1 and pages[0].startswith("J") and pages[-1].endswith("Last")
 
 
 def test_serves_only_page_assets_inside_the_folder(preview):
