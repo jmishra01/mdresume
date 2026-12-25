@@ -2,6 +2,13 @@
 
 Turn a Markdown file into a well-structured PDF and HTML resume, styled with CSS.
 
+## Use it in your browser
+
+The web app at <https://jmishra01.github.io/mdresume/> needs no install. Write on one side, see
+the resume on the other, and save it as a PDF, HTML or Markdown file. Your text stays in your
+browser. It takes the same Markdown and CSS as the command below, except that images need a
+full `https://` address.
+
 ## Install
 
 ```bash
@@ -162,6 +169,16 @@ write the HTML to another folder, copy those files along with it.
 ```bash
 uv run pytest
 ```
+
+The web app in `web/` runs this same package in the browser with
+[Pyodide](https://pyodide.org). To try it locally, build it, then open <http://localhost:8000>:
+
+```bash
+python3 web/build.py && python3 -m http.server -d _site
+```
+
+Every push to `main` publishes it to GitHub Pages. This needs **Settings > Pages > Source** set
+to **GitHub Actions** once.
 
 To release, change the version in `src/mdresume/__init__.py`, push it, then publish a GitHub
 release with the matching tag, such as `v0.1.0`. The package is published to PyPI as

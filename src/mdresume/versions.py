@@ -24,16 +24,18 @@ def version_details(meta: dict) -> dict[str, dict]:
             for name, details in versions.items()}
 
 
-def select(tokens: list, md, env: dict, listed: dict, version: str | None) -> list:
-    """Remove the tags and, when `version` is given, everything tagged only for others."""
+def select(tokens: list, md, env: dict, listed: dict, version: str | None) -> tuple[list, list[str]]:
+    """Remove the tags and, when `version` is given, everything tagged only for others.
+
+    Returns the remaining tokens and the names of all versions."""
     tags = _take_tags(tokens, md, env)
     used = {name for names in tags.values() for name in names}
     if listed and (unknown := used - listed.keys()):
         raise ResumeError(f"'{{for: {min(unknown)}}}' is not one of the names under 'versions': "
                           f"{', '.join(listed)}.")
-    if version is None:
-        return tokens
     known = sorted(used | listed.keys())
+    if version is None:
+        return tokens, known
     if version not in known:
         raise ResumeError(f"There is no version '{version}'. " + (
             f"Versions: {', '.join(known)}." if known
@@ -53,7 +55,7 @@ def select(tokens: list, md, env: dict, listed: dict, version: str | None) -> li
             kept.pop()
             continue
         kept.append(token)
-    return kept
+    return kept, known
 
 
 def _take_tags(tokens: list, md, env: dict) -> dict[int, set[str]]:
