@@ -47,6 +47,7 @@ mdresume
 |---|---|
 | `mdresume jane.md` | Build another file |
 | `mdresume --for backend` | Build a tailored version. See [below](#tailored-versions) |
+| `mdresume --public` | Leave out your email and phone number. See [below](#public-version) |
 | `mdresume --theme modern` | Use a theme: `classic`, `modern`, `compact` or `swiss` |
 | `mdresume --css my.css` | Use another CSS file |
 | `mdresume --output-dir out` | Write the results to another folder |
@@ -69,6 +70,22 @@ Only the PDF changes, not the HTML or the live preview. Page margins stay as the
 sizes and gaps you set directly in `resume.css`, rather than through its variables. Fitting
 prints the PDF up to six times, so it takes longer than a normal build.
 
+### Public version
+
+`mdresume --public` leaves out your email and phone number, so the result is safer to post online.
+It creates `resume-public.pdf` and `resume-public.html`, and works with `--for` too.
+
+To choose what to leave out, list any of `email`, `phone`, `location` and `website` at the top of
+the file:
+
+```yaml
+private: [email, phone, location]
+```
+
+If your hidden email or phone number is also written elsewhere in the resume, the build stops with
+an error. A location or website written elsewhere is not checked. Post only the `-public` files:
+`resume.md` still has everything.
+
 ## Edit on GitHub
 
 `mdresume init` also adds a GitHub workflow, `.github/workflows/resume.yml`. Once your project is
@@ -84,9 +101,10 @@ pencil, and commit to `main` or `master`. GitHub then rebuilds the PDF and HTML.
   as `v1.0`, and publish it. GitHub builds the PDF and attaches it to the release. The newest one
   is always at `https://github.com/you/your-project/releases/latest/download/resume.pdf`.
 
-Anyone can open the website, normally even when the project is private, so check which contact
-details you include. A public project also shows `resume.md` and its whole history. On a free
-GitHub plan, Pages needs a public project.
+Anyone can open the website, normally even when the project is private, so it uses the
+[public version](#public-version), without your email and phone number. The download and the
+release PDF keep them. On a free GitHub plan, Pages needs a public project, and that shows
+`resume.md` and its whole history, including any contact details in it, along with your releases.
 
 For a project you already have, run this in its top folder, then commit and push the new file. It
 expects your resume to be called `resume.md`:

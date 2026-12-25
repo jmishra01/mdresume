@@ -4,8 +4,9 @@
 #
 # Publish a release on GitHub to keep a copy: the PDF built from it is attached to the release.
 #
-# To also put them on a website, set Settings > Pages > Source to "GitHub Actions", then run this
-# again. Anyone can open that website, so check your phone number and address first.
+# To also put your resume on a website, set Settings > Pages > Source to "GitHub Actions", then run
+# this again. Anyone can open that website, so it leaves out your email and phone number. To choose
+# what to leave out, add a line such as "private: [email, phone, location]" at the top of resume.md.
 name: Resume
 
 on:
@@ -36,18 +37,17 @@ jobs:
       - run: uv tool install git+https://github.com/jmishra01/mdresume
       - name: Build the resume
         run: |
-          mdresume resume.md --output-dir _site
+          mdresume resume.md --output-dir _build
           # For a tailored version, add a line such as:
-          # mdresume resume.md --for backend --output-dir _site
-      - name: Add images and fonts, and make the resume the home page
+          # mdresume resume.md --for backend --output-dir _build
+      - name: Add images and fonts
         run: |
           git ls-files -z -- '*.png' '*.jpg' '*.jpeg' '*.gif' '*.svg' '*.webp' '*.woff' '*.woff2' '*.ttf' '*.otf' |
-            git checkout-index -z --stdin --prefix=_site/
-          cp _site/resume.html _site/index.html
+            git checkout-index -z --stdin --prefix=_build/
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: resume
-          path: _site/
+          path: _build/
       - name: Check whether GitHub Pages is on
         if: github.event_name != 'release' # the website follows the branch, not releases
         id: pages
@@ -60,6 +60,14 @@ jobs:
             echo "::notice::No website was published. To publish one, set Settings > Pages > Source to GitHub Actions."
           fi
           echo "source=$source" >> "$GITHUB_OUTPUT"
+      - name: Build the website, without private contact details
+        if: steps.pages.outputs.source == 'workflow'
+        run: |
+          mdresume resume.md --public --output-dir _site
+          mv _site/resume-public.html _site/index.html
+          mv _site/resume-public.pdf _site/resume.pdf
+          git ls-files -z -- '*.png' '*.jpg' '*.jpeg' '*.gif' '*.svg' '*.webp' '*.woff' '*.woff2' '*.ttf' '*.otf' |
+            git checkout-index -z --stdin --prefix=_site/
       - if: steps.pages.outputs.source == 'workflow'
         uses: actions/upload-pages-artifact@v5.0.1
         with:
