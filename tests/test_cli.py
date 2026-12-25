@@ -112,10 +112,12 @@ def test_pdf(folder, theme):
     assert cli.main(["-f", "pdf", "-t", theme, "--max-pages", "1"]) == 0
     pages = PdfReader(folder / "resume.pdf").pages
     assert len(pages) == 1
-    text = pages[0].extract_text()
+    # Fonts differ between systems, so lines can wrap in different places.
+    text = " ".join(pages[0].extract_text().split())
     assert text.index("Jane Doe") < text.index("Acme Corp") < text.index("Example University")
     assert "Senior Backend Engineer" in text
-    assert "first design" in text  # no "fi" ligature
+    assert "first design" in text
+    assert not any("\ufb00" <= char <= "\ufb06" for char in text)  # ligatures such as "fi"
 
 
 @pytest.mark.skipif(not pdf.find_browser(), reason="no Chromium-based browser")
