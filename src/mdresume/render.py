@@ -9,6 +9,7 @@ from jinja2 import Environment
 from markupsafe import Markup
 
 from . import ResumeError
+from .letter import Letter
 from .parser import Resume
 
 DEFAULT_THEME = "classic"
@@ -25,8 +26,10 @@ def _theme_css(name: str) -> str:
 
 
 def render(
-    resume: Resume, theme: str = DEFAULT_THEME, local_css: str = "", base_url: str = "", fit_css: str = ""
+    resume: Resume, theme: str = DEFAULT_THEME, local_css: str = "", base_url: str = "", fit_css: str = "",
+    letter: Letter | None = None,
 ) -> str:
+    """Return the page for a resume, or for a cover letter with the resume's header."""
     if theme not in themes():
         raise ResumeError(f"Unknown theme '{theme}'. Choose from: {', '.join(themes())}.")
     # Separate <style> blocks keep an @import at the top of the local file valid.
@@ -40,6 +43,7 @@ def render(
     template = env.from_string((_ROOT / "templates" / "resume.html").read_text(encoding="utf-8"))
     return template.render(
         resume=resume,
+        letter=letter,
         theme=theme,
         base_url=base_url,
         lang=resume.meta.get("lang") or "en",

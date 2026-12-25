@@ -7,6 +7,8 @@ import sys
 import tempfile
 import time
 import webbrowser
+from collections.abc import Callable
+from datetime import date
 from importlib.resources import files
 from pathlib import Path
 
@@ -14,6 +16,7 @@ from . import ResumeError, __version__
 from .check import check
 from .fit import SMALLEST_TEXT, describe, fit_css, write_fitted_pdf
 from .history import add_workflow, start_history
+from .letter import parse_letter
 from .match import match, resume_text
 from .parser import Resume, parse
 from .pdf import read_text, write_pdf
@@ -24,6 +27,7 @@ from .versions import slug
 
 DEFAULT_INPUT = "resume.md"
 LOCAL_CSS = "resume.css"
+DEFAULT_LETTER = "letter.md"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,6 +39,8 @@ def main(argv: list[str] | None = None) -> int:
             return _check(argv[1:])
         if argv[:1] == ["match"]:
             return _match(argv[1:])
+        if argv[:1] == ["letter"]:
+            return _letter(argv[1:])
         return _build_command(argv)
     except ResumeError as exc:
         _warn(f"Error: {exc}")
@@ -95,12 +101,32 @@ def _add_file_options(parser: argparse.ArgumentParser) -> None:
                         help="use a tailored version, leaving out content tagged only for others")
 
 
-def _add_source_options(parser: argparse.ArgumentParser) -> None:
-    _add_file_options(parser)
+def _add_style_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("-t", "--theme", choices=themes(),
                         help=f"built-in theme (default: {DEFAULT_THEME})")
     parser.add_argument("-c", "--css", type=Path,
                         help="local CSS file (default: resume.css beside the Markdown file)")
+
+
+def _add_output_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("-o", "--output-dir", type=Path,
+                        help="where to write the results (default: beside the Markdown file)")
+    parser.add_argument("-f", "--format", choices=("all", "pdf", "html"), default="all",
+                        help="what to create (default: all)")
+    length = parser.add_mutually_exclusive_group()
+    length.add_argument("--fit", type=_positive, metavar="N",
+                        help="tighten the spacing, then shrink the text, until the PDF fits N pages")
+    length.add_argument("--max-pages", type=_positive, metavar="N",
+                        help="warn if the PDF is longer than N pages")
+    parser.add_argument("-w", "--watch", action="store_true",
+                        help="rebuild whenever the Markdown or CSS changes, with a live preview in your browser")
+
+
+def _check_output_options(parser: argparse.ArgumentParser, args) -> None:
+    if args.max_pages and args.format == "html":
+        parser.error("--max-pages needs PDF output")
+    if args.fit and args.format == "html":
+        parser.error("--fit needs PDF output")
 
 
 def _check(argv: list[str]) -> int:
@@ -109,7 +135,8 @@ def _check(argv: list[str]) -> int:
         description="Read the PDF back as text, as a resume scanner would, and report problems. "
                     "No files are created. The exit code is 1 if there are problems.",
     )
-    _add_source_options(parser)
+    _add_file_options(parser)
+    _add_style_options(parser)
     parser.add_argument("--text", action="store_true", help="only print the text found in the PDF")
     args = parser.parse_args(argv)
     resume, theme, css = _load(args)
@@ -191,33 +218,58 @@ def _build_command(argv: list[str]) -> int:
         description="Turn a Markdown file into a PDF and HTML resume.",
         epilog="Run 'mdresume init' to create a sample resume.md and resume.css, "
                "'mdresume check' to look for problems in your resume, "
-               "or 'mdresume match job.txt' to compare it with a job posting.",
+               "'mdresume match job.txt' to compare it with a job posting, "
+               "or 'mdresume letter' to build a cover letter.",
     )
-    _add_source_options(parser)
+    _add_file_options(parser)
+    _add_style_options(parser)
     parser.add_argument("--public", action="store_true",
                         help="leave out your email and phone number, for posting online")
-    parser.add_argument("-o", "--output-dir", type=Path,
-                        help="where to write the results (default: beside the Markdown file)")
-    parser.add_argument("-f", "--format", choices=("all", "pdf", "html"), default="all",
-                        help="what to create (default: all)")
-    length = parser.add_mutually_exclusive_group()
-    length.add_argument("--fit", type=_positive, metavar="N",
-                        help="tighten the spacing, then shrink the text, until the PDF fits N pages")
-    length.add_argument("--max-pages", type=_positive, metavar="N",
-                        help="warn if the PDF is longer than N pages")
-    parser.add_argument("-w", "--watch", action="store_true",
-                        help="rebuild whenever the Markdown or CSS changes, with a live preview in your browser")
+    _add_output_options(parser)
     parser.add_argument("--version", action="version", version=f"mdresume {__version__}")
     args = parser.parse_args(argv)
-    if args.max_pages and args.format == "html":
-        parser.error("--max-pages needs PDF output")
-    if args.fit and args.format == "html":
-        parser.error("--fit needs PDF output")
-
+    _check_output_options(parser, args)
     if not args.watch:
         build(args)
         return 0
-    return _watch(args)
+    return _watch(args, build, [args.file, _css_path(args)])
+
+
+def _letter(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="mdresume letter",
+        description="Turn a Markdown cover letter into a PDF and HTML, with the header and style of your resume.",
+    )
+    parser.add_argument("letter", nargs="?", type=Path, default=Path(DEFAULT_LETTER),
+                        help="Markdown file with the letter (default: letter.md)")
+    parser.add_argument("--new", action="store_true", help="create a sample letter to edit, and stop")
+    parser.add_argument("-r", "--resume", dest="file", type=Path,
+                        help="the resume to take the header from (default: resume.md beside the letter)")
+    _add_style_options(parser)
+    _add_output_options(parser)
+    args = parser.parse_args(argv)
+    _check_output_options(parser, args)
+    args.file = args.file or args.letter.parent / DEFAULT_INPUT
+    if args.new:
+        return _new_letter(args.letter)
+    if not args.watch:
+        build_letter(args)
+        return 0
+    return _watch(args, build_letter, [args.letter, args.file, _css_path(args)])
+
+
+def _new_letter(target: Path) -> int:
+    today = date.today()
+    sample = (files("mdresume") / "sample" / "letter.md").read_text(encoding="utf-8")
+    try:
+        with target.open("x", encoding="utf-8") as handle:
+            handle.write(sample.replace("{date}", f"{today.day} {today:%B %Y}"))
+    except FileExistsError:
+        raise ResumeError(f"{target} already exists. To start another, name it: "
+                          "mdresume letter --new letter-acme.md") from None
+    build_it = "mdresume letter" + ("" if target == Path(DEFAULT_LETTER) else f" {target}")
+    print(f"Created {target}\nEdit it, then run: {build_it}")
+    return 0
 
 
 def _css_path(args) -> Path:
@@ -263,20 +315,40 @@ def build(args, preview: Preview | None = None) -> None:
     resume, theme, css = _load(args)
     hidden = hide_private(resume) if args.public else {}
     check_hidden(render(resume, theme, css), hidden)
-    if preview:  # before the PDF, which takes a few seconds
-        preview.show(render(resume, theme, css, fit_css=fit_css(preview.fit_step)))
-
-    out_dir = args.output_dir or source.parent
-    out_dir.mkdir(parents=True, exist_ok=True)
     stem = f"{source.stem}-{slug(args.version)}" if args.version is not None else source.stem
     if args.public:
         stem += "-public"
+    _write(args, source, stem, "resume", theme, preview,
+           lambda base_url="", tighter="": render(resume, theme, css, base_url, tighter))
+
+
+def build_letter(args, preview: Preview | None = None) -> None:
+    source: Path = args.letter
+    if not source.is_file():
+        raise ResumeError(f"{source} was not found. Run 'mdresume letter --new' to create a sample letter.")
+    letter = parse_letter(_read(source))
+    if not letter.body:
+        raise ResumeError(f"{source} has no text.")
+    args.version = letter.version
+    resume, theme, css = _load(args)
+    theme = args.theme or letter.theme or theme
+    _write(args, source, source.stem, "letter", theme, preview,
+           lambda base_url="", tighter="": render(resume, theme, css, base_url, tighter, letter))
+
+
+def _write(args, source: Path, stem: str, what: str, theme: str, preview: Preview | None,
+           page: Callable[..., str]) -> None:
+    """Write the HTML and PDF of `page`, which takes a base URL and CSS that tightens the layout."""
+    if preview:  # before the PDF, which takes a few seconds
+        preview.show(page(tighter=fit_css(preview.fit_step)))
+    out_dir = args.output_dir or source.parent
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     if args.format != "pdf":
         target = out_dir / f"{stem}.html"
         if target.resolve() == source.resolve():
             raise ResumeError(f"The output would overwrite {source}. Rename it to end in .md.")
-        target.write_text(render(resume, theme, css), encoding="utf-8")
+        target.write_text(page(), encoding="utf-8")
         print(f"Created {target}")
     if args.format != "html":
         target = out_dir / f"{stem}.pdf"
@@ -284,25 +356,25 @@ def build(args, preview: Preview | None = None) -> None:
         step = 0
         if args.fit:
             pages, step, fewest = write_fitted_pdf(
-                lambda step: render(resume, theme, css, base_url, fit_css(step)), target, args.fit
+                lambda step: page(base_url, fit_css(step)), target, args.fit
             )
         else:
-            pages = write_pdf(render(resume, theme, css, base_url), target)
+            pages = write_pdf(page(base_url), target)
         if preview and step != preview.fit_step:
             preview.fit_step = step
-            preview.show(render(resume, theme, css, fit_css=fit_css(step)))
+            preview.show(page(tighter=fit_css(step)))
         how = f", fitted with {describe(step)}" if step else ""
         print(f"Created {target} ({pages} page{'s' if pages != 1 else ''}{how})")
         if args.fit and pages > args.fit:
-            _warn(f"Warning: the resume does not fit {args.fit} page{'s' if args.fit != 1 else ''}. "
+            _warn(f"Warning: the {what} does not fit {args.fit} page{'s' if args.fit != 1 else ''}. "
                   f"It still takes {fewest} with the text at {SMALLEST_TEXT}, so it was left at its normal size. "
                   "Trim it" + ("." if theme == "compact" else " or try --theme compact."))
         if args.max_pages and pages > args.max_pages:
-            _warn(f"Warning: the resume is {pages} pages, over your limit of {args.max_pages}. "
+            _warn(f"Warning: the {what} is {pages} pages, over your limit of {args.max_pages}. "
                   "Trim it or try --theme compact.")
 
 
-def _snapshot(args) -> tuple:
+def _snapshot(paths: list[Path]) -> tuple:
     def stamp(path: Path):
         try:
             stat = path.stat()
@@ -310,19 +382,20 @@ def _snapshot(args) -> tuple:
         except OSError:
             return None
 
-    return stamp(args.file), stamp(_css_path(args))
+    return tuple(stamp(path) for path in paths)
 
 
-def _watch(args) -> int:
-    preview = Preview(args.file.parent)
+def _watch(args, build: Callable[..., None], paths: list[Path]) -> int:
+    """Run `build` whenever one of `paths` changes. The first is the file being written."""
+    preview = Preview(paths[0].parent)
     preview.start()
-    print(f"Watching {args.file} and {_css_path(args)}. Press Ctrl+C to stop.")
+    print(f"Watching {', '.join(map(str, paths[:-1]))} and {paths[-1]}. Press Ctrl+C to stop.")
     print(f"Preview: {preview.url}", flush=True)
     seen = None
     try:
         webbrowser.open(preview.url)
         while True:
-            current = _snapshot(args)
+            current = _snapshot(paths)
             if current != seen:
                 seen = current
                 try:

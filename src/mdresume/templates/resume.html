@@ -32,14 +32,15 @@
 <base href="{{ base_url }}">
 {% endif %}
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ resume.name ~ " – Resume" if resume.name else "Resume" }}</title>
+{% set kind = "Cover letter" if letter else "Resume" %}
+<title>{{ resume.name ~ " – " ~ kind if resume.name else kind }}</title>
 {% for css in styles %}
 <style>
 {{ css | html }}
 </style>
 {% endfor %}
 </head>
-<body class="theme-{{ theme }}{{ " has-sidebar sidebar-" ~ resume.sidebar_position if resume.sidebar }}">
+<body class="theme-{{ theme }}{{ " is-letter" if letter else " has-sidebar sidebar-" ~ resume.sidebar_position if resume.sidebar }}">
 <main class="resume">
 <header class="resume-header">
 {% if resume.name %}
@@ -56,6 +57,20 @@
 </ul>
 {% endif %}
 </header>
+{% if letter %}
+<div class="letter">
+{% if letter.to %}
+<p class="letter-to">{% for line in letter.to %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+{% endif %}
+{% if letter.date %}
+<p class="letter-date">{{ letter.date }}</p>
+{% endif %}
+{% if letter.subject %}
+<p class="letter-subject">{{ letter.subject }}</p>
+{% endif %}
+<div class="letter-body">{{ letter.body | html }}</div>
+</div>
+{% else %}
 {% if resume.intro %}
 <div class="intro">{{ resume.intro | html }}</div>
 {% endif %}
@@ -69,6 +84,7 @@
 </div>
 {% else %}
 {{ render_sections(resume.sections) }}{% endif %}
+{% endif %}
 </main>
 </body>
 </html>

@@ -264,6 +264,13 @@ mdresume --for backend --format pdf --output-dir out
 
 This creates `out/resume-backend.pdf`, ready to send.
 
+To add a cover letter with the same header and style, create a sample, edit it, and build it:
+
+```bash
+mdresume letter --new
+mdresume letter
+```
+
 ## 10. Save your progress
 
 If `init` started a git project, commit whenever you reach a version worth keeping:

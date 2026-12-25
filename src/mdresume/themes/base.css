@@ -10,6 +10,7 @@
   --section-gap: 14pt;
   --entry-gap: 9pt;
   --item-gap: 2pt;
+  --letter-gap: 9pt;
   --sidebar-width: 32%;
   --sidebar-gap: 8mm;
 }
@@ -62,6 +63,16 @@ th, td { text-align: left; padding: 2pt 8pt 2pt 0; vertical-align: top; }
 .sidebar-left .sidebar { grid-area: 1 / 1; }
 .sidebar .entry-header { display: block; }
 .sidebar .entry-date { text-align: left; white-space: normal; }
+
+/* A cover letter, under the resume's header. */
+.letter { margin-top: 20pt; }
+.letter a { color: var(--accent); }
+.letter-date, .letter-subject { margin-top: 12pt; }
+.letter-subject { font-weight: 700; }
+.letter-body { margin-top: 12pt; }
+.letter-body > * + * { margin-top: var(--letter-gap); }
+.letter-body :is(ul, ol) { padding-left: 1.3em; }
+.letter-body li + li { margin-top: var(--item-gap); }
 
 /* Keep headings with the text that follows them, and bullets whole. */
 .section-title, .entry-header { break-after: avoid; break-inside: avoid; }

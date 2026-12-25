@@ -30,6 +30,7 @@ def fit_css(step: int) -> str:
 body {{ line-height: calc(var(--line-height) * {line:.3f}); }}
 .section {{ margin-top: calc(var(--section-gap) * {gap:.3f}); }}
 .entry + .entry, .section-body + .entry {{ margin-top: calc(var(--entry-gap) * {gap:.3f}); }}
+.letter-body > * + * {{ margin-top: calc(var(--letter-gap) * {gap:.3f}); }}
 :is(.intro, .section-body, .entry-body) li + li {{ margin-top: calc(var(--item-gap) * {gap:.3f}); }}
 """
     if text:
