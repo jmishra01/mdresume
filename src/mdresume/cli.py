@@ -15,6 +15,7 @@ from .parser import parse
 from .pdf import write_pdf
 from .preview import Preview
 from .render import DEFAULT_THEME, render, themes
+from .versions import slug
 
 DEFAULT_INPUT = "resume.md"
 LOCAL_CSS = "resume.css"
@@ -78,6 +79,8 @@ def _build_command(argv: list[str]) -> int:
     )
     parser.add_argument("file", nargs="?", type=Path, default=Path(DEFAULT_INPUT),
                         help="Markdown file (default: resume.md)")
+    parser.add_argument("--for", dest="version", metavar="NAME",
+                        help="build a tailored version, leaving out content tagged only for others")
     parser.add_argument("-t", "--theme", choices=themes(),
                         help=f"built-in theme (default: {DEFAULT_THEME})")
     parser.add_argument("-c", "--css", type=Path,
@@ -121,7 +124,7 @@ def build(args, preview: Preview | None = None) -> None:
     if args.css and not css_path.is_file():
         raise ResumeError(f"CSS file {css_path} was not found.")
 
-    resume = parse(_read(source))
+    resume = parse(_read(source), args.version)
     if not resume.name:
         _warn("Warning: no name found. Add 'name: Your Name' at the top of the file.")
     theme = args.theme or resume.meta.get("theme") or DEFAULT_THEME
@@ -131,15 +134,16 @@ def build(args, preview: Preview | None = None) -> None:
 
     out_dir = args.output_dir or source.parent
     out_dir.mkdir(parents=True, exist_ok=True)
+    stem = f"{source.stem}-{slug(args.version)}" if args.version is not None else source.stem
 
     if args.format != "pdf":
-        target = out_dir / f"{source.stem}.html"
+        target = out_dir / f"{stem}.html"
         if target.resolve() == source.resolve():
             raise ResumeError(f"The output would overwrite {source}. Rename it to end in .md.")
         target.write_text(render(resume, theme, css), encoding="utf-8")
         print(f"Created {target}")
     if args.format != "html":
-        target = out_dir / f"{source.stem}.pdf"
+        target = out_dir / f"{stem}.pdf"
         # The page is printed from a temporary folder, so point relative
         # images and fonts back at the Markdown file's folder.
         base_url = source.resolve().parent.as_uri() + "/"

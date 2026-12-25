@@ -128,11 +128,12 @@ def test_page_limit_warning(folder, capsys):
 
 
 @pytest.mark.skipif(not pdf.find_browser(), reason="no Chromium-based browser")
+@pytest.mark.parametrize("position", ["left", "right"])
 @pytest.mark.parametrize("theme", themes())
-def test_sidebar_pdf_keeps_columns_apart(folder, theme):
+def test_sidebar_pdf_keeps_columns_apart(folder, theme, position):
     jobs = "".join(f"### Role {n} | Firm | {2000 + n}\n\n- Did useful work\n- And more\n\n" for n in range(24))
     (folder / "resume.md").write_text(
-        "---\nname: J\nsidebar: [Skills]\n---\n\n## Skills\n\n- Python\n- Go\n\n## Work\n\n" + jobs
+        f"---\nname: J\nsidebar: [Skills]\nsidebar-position: {position}\n---\n\n## Skills\n\n- Python\n- Go\n\n## Work\n\n" + jobs
     )
     assert cli.main(["-f", "pdf", "-t", theme]) == 0
     pages = [page.extract_text() for page in PdfReader(folder / "resume.pdf").pages]

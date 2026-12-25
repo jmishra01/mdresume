@@ -39,7 +39,7 @@
 </style>
 {% endfor %}
 </head>
-<body class="theme-{{ theme }}{{ " has-sidebar" if resume.sidebar }}">
+<body class="theme-{{ theme }}{{ " has-sidebar sidebar-" ~ resume.sidebar_position if resume.sidebar }}">
 <main class="resume">
 <header class="resume-header">
 {% if resume.name %}

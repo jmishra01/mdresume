@@ -10,6 +10,7 @@ links:
 theme: classic
 # For two columns, list the sections to put at the side:
 # sidebar: [Skills, Education]
+# sidebar-position: left
 ---
 
 Backend engineer with eight years of experience building payment and data
