@@ -233,7 +233,13 @@ Get a warning if the PDF is longer than one page:
 mdresume --for backend --max-pages 1
 ```
 
-If it is too long, cut some content or try `--theme compact`.
+If it is slightly too long, let mdresume tighten the spacing and text to fit:
+
+```bash
+mdresume --for backend --fit 1
+```
+
+If it still does not fit, cut some content or try `--theme compact`.
 
 To write only the PDF, into a separate folder:
 

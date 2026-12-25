@@ -36,6 +36,8 @@ mdresume [FILE]              Build FILE (default: resume.md)
   -c, --css PATH             CSS file (default: resume.css beside the Markdown file, if present)
   -o, --output-dir DIR       Where to write the results
   -f, --format FORMAT        all (default), pdf or html
+  --fit N                    Tighten spacing, then text (never below 8.5pt), until the PDF fits N
+                             pages; if it cannot, warn and keep the normal size, exit code 0
   --max-pages N              Warn if the PDF is longer than N pages; the exit code stays 0
   -w, --watch                Rebuild on save with a browser preview; runs until Ctrl+C
 mdresume init [DIR] [--no-git | --publish]
@@ -162,8 +164,8 @@ Put rules in `resume.css` beside the Markdown file. They load after the theme, s
 - Use only facts the user gave you. Ask about missing dates, employers or numbers; do not invent
   them.
 - Prefer one column for online applications, because some resume scanners handle columns badly.
-- To fit a page limit, build with `--max-pages N`, then trim the text, try `--theme compact`, or
-  lower `--font-size` and the gap variables.
+- To fit a page limit, build with `--fit N`. If it warns that the resume does not fit, trim the text
+  or try `--theme compact`. `--fit` and `--max-pages` cannot be used together.
 - To tailor a resume to a job, add tags to the one file instead of copying it.
 
 ## More

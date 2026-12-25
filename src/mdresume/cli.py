@@ -10,6 +10,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import ResumeError, __version__
+from .fit import SMALLEST_TEXT, describe, fit_css, write_fitted_pdf
 from .history import add_workflow, start_history
 from .parser import parse
 from .pdf import write_pdf
@@ -97,7 +98,10 @@ def _build_command(argv: list[str]) -> int:
                         help="where to write the results (default: beside the Markdown file)")
     parser.add_argument("-f", "--format", choices=("all", "pdf", "html"), default="all",
                         help="what to create (default: all)")
-    parser.add_argument("--max-pages", type=_positive, metavar="N",
+    length = parser.add_mutually_exclusive_group()
+    length.add_argument("--fit", type=_positive, metavar="N",
+                        help="tighten the spacing, then shrink the text, until the PDF fits N pages")
+    length.add_argument("--max-pages", type=_positive, metavar="N",
                         help="warn if the PDF is longer than N pages")
     parser.add_argument("-w", "--watch", action="store_true",
                         help="rebuild whenever the Markdown or CSS changes, with a live preview in your browser")
@@ -105,6 +109,8 @@ def _build_command(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     if args.max_pages and args.format == "html":
         parser.error("--max-pages needs PDF output")
+    if args.fit and args.format == "html":
+        parser.error("--fit needs PDF output")
 
     if not args.watch:
         build(args)
@@ -155,8 +161,19 @@ def build(args, preview: Preview | None = None) -> None:
         # The page is printed from a temporary folder, so point relative
         # images and fonts back at the Markdown file's folder.
         base_url = source.resolve().parent.as_uri() + "/"
-        pages = write_pdf(render(resume, theme, css, base_url), target)
-        print(f"Created {target} ({pages} page{'s' if pages != 1 else ''})")
+        step = 0
+        if args.fit:
+            pages, step, fewest = write_fitted_pdf(
+                lambda step: render(resume, theme, css, base_url, fit_css(step)), target, args.fit
+            )
+        else:
+            pages = write_pdf(render(resume, theme, css, base_url), target)
+        how = f", fitted with {describe(step)}" if step else ""
+        print(f"Created {target} ({pages} page{'s' if pages != 1 else ''}{how})")
+        if args.fit and pages > args.fit:
+            _warn(f"Warning: the resume does not fit {args.fit} page{'s' if args.fit != 1 else ''}. "
+                  f"It still takes {fewest} with the text at {SMALLEST_TEXT}, so it was left at its normal size. "
+                  "Trim it" + ("." if theme == "compact" else " or try --theme compact."))
         if args.max_pages and pages > args.max_pages:
             _warn(f"Warning: the resume is {pages} pages, over your limit of {args.max_pages}. "
                   "Trim it or try --theme compact.")

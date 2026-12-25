@@ -24,11 +24,15 @@ def _theme_css(name: str) -> str:
     return (_ROOT / "themes" / f"{name}.css").read_text(encoding="utf-8")
 
 
-def render(resume: Resume, theme: str = DEFAULT_THEME, local_css: str = "", base_url: str = "") -> str:
+def render(
+    resume: Resume, theme: str = DEFAULT_THEME, local_css: str = "", base_url: str = "", fit_css: str = ""
+) -> str:
     if theme not in themes():
         raise ResumeError(f"Unknown theme '{theme}'. Choose from: {', '.join(themes())}.")
     # Separate <style> blocks keep an @import at the top of the local file valid.
     styles = [_theme_css("base"), _theme_css(theme)]
+    if fit_css:
+        styles.append(fit_css)
     if local_css.strip():
         styles.append(local_css)
     env = Environment(autoescape=True, trim_blocks=True, lstrip_blocks=True)

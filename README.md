@@ -48,12 +48,23 @@ mdresume
 | `mdresume --css my.css` | Use another CSS file |
 | `mdresume --output-dir out` | Write the results to another folder |
 | `mdresume --format pdf` | Create only `pdf` or only `html` |
-| `mdresume --max-pages 1` | Warn when the PDF is too long |
+| `mdresume --fit 1` | Tighten the PDF until it fits one page. See [below](#fit-to-pages) |
+| `mdresume --max-pages 1` | Only warn when the PDF is too long |
 | `mdresume --watch` | Rebuild on every save, with a live preview in your browser |
 
 `--watch` opens a preview tab in your default browser and reloads it each time you save the
 Markdown or CSS. The preview is served only on your own computer, normally at
 `http://127.0.0.1:8765/`. Build errors show at the bottom of the page. Press Ctrl+C to stop.
+
+### Fit to pages
+
+`mdresume --fit 1` first tightens the spacing, then shrinks the text, and stops as soon as the
+PDF fits. The main text never goes below 8.5pt. If the resume still does not fit, you get a
+warning and the PDF keeps its normal size, so trim some content.
+
+Only the PDF changes, not the HTML or the live preview. Page margins stay as they are, and so do
+sizes and gaps you set directly in `resume.css`, rather than through its variables. Fitting
+prints the PDF up to six times, so it takes longer than a normal build.
 
 ## Edit on GitHub
 
