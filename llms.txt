@@ -170,11 +170,12 @@ Put rules in `resume.css` beside the Markdown file. They load after the theme, s
 
 - Paper is A4 unless `@page` changes it.
 - Variables: `--font-body`, `--font-heading`, `--font-size`, `--line-height`, `--text`, `--muted`,
-  `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`, `--sidebar-width`,
-  `--sidebar-gap`, and `--indent` (`swiss` only).
+  `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`, `--letter-gap`,
+  `--sidebar-width`, `--sidebar-gap`, and `--indent` (`swiss` only).
 - Classes: `.name`, `.title`, `.contacts`, `.contact-email`, `.intro`, `.section`, `.section-title`,
   `.entry`, `.entry-title`, `.entry-org`, `.entry-location`, `.entry-date`, `.entry-body`,
-  `.columns`, `.main-column`, `.sidebar`.
+  `.columns`, `.main-column`, `.sidebar`. In a cover letter: `.letter`, `.letter-to`, `.letter-date`,
+  `.letter-subject`, `.letter-body`.
 - Each section has a class made from its heading: `## Open Source` becomes `.section-open-source`.
 - Image and font paths are relative to the Markdown file, including those in the CSS. The web app
   needs full `https://` addresses instead.
