@@ -4,16 +4,18 @@ from __future__ import annotations
 
 import argparse
 import sys
+import tempfile
 import time
 import webbrowser
 from importlib.resources import files
 from pathlib import Path
 
 from . import ResumeError, __version__
+from .check import check
 from .fit import SMALLEST_TEXT, describe, fit_css, write_fitted_pdf
 from .history import add_workflow, start_history
-from .parser import parse
-from .pdf import write_pdf
+from .parser import Resume, parse
+from .pdf import read_text, write_pdf
 from .preview import Preview
 from .public import check_hidden, hide_private
 from .render import DEFAULT_THEME, render, themes
@@ -28,6 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if argv[:1] == ["init"]:
             return _init(argv[1:])
+        if argv[:1] == ["check"]:
+            return _check(argv[1:])
         return _build_command(argv)
     except ResumeError as exc:
         _warn(f"Error: {exc}")
@@ -81,22 +85,55 @@ def _init(argv: list[str]) -> int:
     return 0
 
 
-def _build_command(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(
-        prog="mdresume",
-        description="Turn a Markdown file into a PDF and HTML resume.",
-        epilog="Run 'mdresume init' to create a sample resume.md and resume.css.",
-    )
+def _add_source_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("file", nargs="?", type=Path, default=Path(DEFAULT_INPUT),
                         help="Markdown file (default: resume.md)")
     parser.add_argument("--for", dest="version", metavar="NAME",
-                        help="build a tailored version, leaving out content tagged only for others")
-    parser.add_argument("--public", action="store_true",
-                        help="leave out your email and phone number, for posting online")
+                        help="use a tailored version, leaving out content tagged only for others")
     parser.add_argument("-t", "--theme", choices=themes(),
                         help=f"built-in theme (default: {DEFAULT_THEME})")
     parser.add_argument("-c", "--css", type=Path,
                         help="local CSS file (default: resume.css beside the Markdown file)")
+
+
+def _check(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="mdresume check",
+        description="Read the PDF back as text, as a resume scanner would, and report problems. "
+                    "No files are created. The exit code is 1 if there are problems.",
+    )
+    _add_source_options(parser)
+    parser.add_argument("--text", action="store_true", help="only print the text found in the PDF")
+    args = parser.parse_args(argv)
+    resume, theme, css = _load(args)
+    with tempfile.TemporaryDirectory(prefix="mdresume-check-", ignore_cleanup_errors=True) as tmp:
+        target = Path(tmp, "resume.pdf")
+        pages = write_pdf(render(resume, theme, css, _base_url(args.file)), target)
+        text = read_text(target)
+    if args.text:
+        print(text)
+        return 0
+
+    findings = check(resume, text)
+    print(f"Checked {args.file} as a PDF ({pages} page{'s' if pages != 1 else ''})")
+    for finding in findings:
+        print(f"{'Problem' if finding.problem else 'Suggestion'}: {finding.message}")
+    problems = sum(f.problem for f in findings)
+    if not problems:
+        print("No problems found. Scanners differ, so this cannot promise that every one reads it correctly.")
+    return 1 if problems else 0
+
+
+def _build_command(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="mdresume",
+        description="Turn a Markdown file into a PDF and HTML resume.",
+        epilog="Run 'mdresume init' to create a sample resume.md and resume.css, "
+               "or 'mdresume check' to look for problems in your resume.",
+    )
+    _add_source_options(parser)
+    parser.add_argument("--public", action="store_true",
+                        help="leave out your email and phone number, for posting online")
     parser.add_argument("-o", "--output-dir", type=Path,
                         help="where to write the results (default: beside the Markdown file)")
     parser.add_argument("-f", "--format", choices=("all", "pdf", "html"), default="all",
@@ -132,7 +169,13 @@ def _read(path: Path) -> str:
         raise ResumeError(f"{path} is not a UTF-8 text file.") from exc
 
 
-def build(args, preview: Preview | None = None) -> None:
+def _base_url(source: Path) -> str:
+    """The PDF is printed from a temporary folder, so point relative images and fonts back here."""
+    return source.resolve().parent.as_uri() + "/"
+
+
+def _load(args) -> tuple[Resume, str, str]:
+    """Return the parsed resume, its theme and the local CSS."""
     source: Path = args.file
     if not source.is_file():
         hint = " Run 'mdresume init' to create one." if source == Path(DEFAULT_INPUT) else ""
@@ -142,11 +185,17 @@ def build(args, preview: Preview | None = None) -> None:
         raise ResumeError(f"CSS file {css_path} was not found.")
 
     resume = parse(_read(source), args.version)
-    hidden = hide_private(resume) if args.public else {}
     if not resume.name:
         _warn("Warning: no name found. Add 'name: Your Name' at the top of the file.")
     theme = args.theme or resume.meta.get("theme") or DEFAULT_THEME
     css = _read(css_path) if css_path.is_file() else ""
+    return resume, theme, css
+
+
+def build(args, preview: Preview | None = None) -> None:
+    source: Path = args.file
+    resume, theme, css = _load(args)
+    hidden = hide_private(resume) if args.public else {}
     check_hidden(render(resume, theme, css), hidden)
     if preview:  # before the PDF, which takes a few seconds
         preview.show(render(resume, theme, css))
@@ -165,9 +214,7 @@ def build(args, preview: Preview | None = None) -> None:
         print(f"Created {target}")
     if args.format != "html":
         target = out_dir / f"{stem}.pdf"
-        # The page is printed from a temporary folder, so point relative
-        # images and fonts back at the Markdown file's folder.
-        base_url = source.resolve().parent.as_uri() + "/"
+        base_url = _base_url(source)
         step = 0
         if args.fit:
             pages, step, fewest = write_fitted_pdf(

@@ -42,10 +42,13 @@ mdresume [FILE]              Build FILE (default: resume.md)
                              pages; if it cannot, warn and keep the normal size, exit code 0
   --max-pages N              Warn if the PDF is longer than N pages; the exit code stays 0
   -w, --watch                Rebuild on save with a browser preview; runs until Ctrl+C
+mdresume check [FILE]        Read the PDF back as text and report problems; writes no files
+  --for, --theme, --css      As above
+  --text                     Only print the text found in the PDF
 mdresume init [DIR] [--no-git | --publish]
 ```
 
-The exit code is 0 on success, 1 for a problem in the files or environment, and 2 for wrong
+The exit code is 0 on success, 1 for a problem in the files or environment (or found by `check`), and 2 for wrong
 arguments. Errors and warnings go to stderr. In scripts and agents, do not use `--watch`, because
 it does not exit. The page count is printed: `Created resume.pdf (1 page)`.
 
@@ -170,6 +173,7 @@ Put rules in `resume.css` beside the Markdown file. They load after the theme, s
 - Prefer one column for online applications, because some resume scanners handle columns badly.
 - To fit a page limit, build with `--fit N`. If it warns that the resume does not fit, trim the text
   or try `--theme compact`. `--fit` and `--max-pages` cannot be used together.
+- Run `mdresume check` when the resume is finished, and fix every line that starts with `Problem:`.
 - To tailor a resume to a job, add tags to the one file instead of copying it.
 
 ## More

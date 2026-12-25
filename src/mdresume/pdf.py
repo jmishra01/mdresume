@@ -41,6 +41,11 @@ def find_browser() -> str | None:
     return next((p for c in _COMMANDS if (p := shutil.which(c))), None)
 
 
+def read_text(pdf: Path) -> str:
+    """Return the PDF's text, much as a program that scans resumes would see it."""
+    return "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
+
+
 def write_pdf(html: str, target: Path, timeout: float = 60) -> int:
     """Write the PDF and return its page count."""
     browser = find_browser()

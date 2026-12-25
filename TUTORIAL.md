@@ -241,6 +241,12 @@ mdresume --for backend --fit 1
 
 If it still does not fit, cut some content or try `--theme compact`.
 
+Then look for problems, such as leftover example details or text that a resume scanner would miss:
+
+```bash
+mdresume check --for backend
+```
+
 To write only the PDF, into a separate folder:
 
 ```bash

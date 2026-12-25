@@ -54,11 +54,28 @@ mdresume
 | `mdresume --format pdf` | Create only `pdf` or only `html` |
 | `mdresume --fit 1` | Tighten the PDF until it fits one page. See [below](#fit-to-pages) |
 | `mdresume --max-pages 1` | Only warn when the PDF is too long |
+| `mdresume check` | Look for problems before you send it. See [below](#check-your-resume) |
 | `mdresume --watch` | Rebuild on every save, with a live preview in your browser |
 
 `--watch` opens a preview tab in your default browser and reloads it each time you save the
 Markdown or CSS. The preview is served only on your own computer, normally at
 `http://127.0.0.1:8765/`. Build errors show at the bottom of the page. Press Ctrl+C to stop.
+
+### Check your resume
+
+`mdresume check` makes the PDF, reads its text back as a resume scanner would, and reports what it
+finds. It does not create or change any files.
+
+- **Problems:** names, contact details, headings or dates that are missing or out of order in the
+  PDF's text, unreadable characters, empty sections, dates that run backwards, and leftovers such
+  as `TODO` or an `example.com` address. The exit code is then 1, so scripts can stop.
+- **Suggestions:** entries without a date, dates written in different ways, bullets over 40 words,
+  and two columns.
+
+Add `--for backend`, `--theme` or `--css` to check what you will send. `mdresume check --text`
+prints the text it read. Scanners differ, so a clean result is not a promise that every one reads
+your resume correctly. Text in scripts such as Arabic, Hebrew and Hindi is skipped, because it
+cannot be read back reliably.
 
 ### Fit to pages
 
