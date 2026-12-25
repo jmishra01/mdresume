@@ -14,6 +14,7 @@ from . import ResumeError, __version__
 from .check import check
 from .fit import SMALLEST_TEXT, describe, fit_css, write_fitted_pdf
 from .history import add_workflow, start_history
+from .match import match, resume_text
 from .parser import Resume, parse
 from .pdf import read_text, write_pdf
 from .preview import Preview
@@ -32,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
             return _init(argv[1:])
         if argv[:1] == ["check"]:
             return _check(argv[1:])
+        if argv[:1] == ["match"]:
+            return _match(argv[1:])
         return _build_command(argv)
     except ResumeError as exc:
         _warn(f"Error: {exc}")
@@ -85,11 +88,15 @@ def _init(argv: list[str]) -> int:
     return 0
 
 
-def _add_source_options(parser: argparse.ArgumentParser) -> None:
+def _add_file_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("file", nargs="?", type=Path, default=Path(DEFAULT_INPUT),
                         help="Markdown file (default: resume.md)")
     parser.add_argument("--for", dest="version", metavar="NAME",
                         help="use a tailored version, leaving out content tagged only for others")
+
+
+def _add_source_options(parser: argparse.ArgumentParser) -> None:
+    _add_file_options(parser)
     parser.add_argument("-t", "--theme", choices=themes(),
                         help=f"built-in theme (default: {DEFAULT_THEME})")
     parser.add_argument("-c", "--css", type=Path,
@@ -124,12 +131,67 @@ def _check(argv: list[str]) -> int:
     return 1 if problems else 0
 
 
+def _match(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="mdresume match",
+        description="List the skills and words of a job posting that your resume does and does not have. "
+                    "It runs on this computer only, and works best with postings in English.",
+    )
+    parser.add_argument("job", help="text file with the job posting, or - to read what you paste or pipe in")
+    _add_file_options(parser)
+    args = parser.parse_args(argv)
+    if args.job == "-":
+        if sys.stdin.isatty():
+            print("Paste the job posting, then press Ctrl+D (on Windows, Ctrl+Z and Enter):", flush=True)
+        posting = sys.stdin.read()
+    else:
+        if not Path(args.job).is_file():
+            raise ResumeError(f"{args.job} was not found. Save the text of the job posting in a file, or use -.")
+        posting = _read(Path(args.job))
+    if not posting.strip():
+        raise ResumeError("The job posting is empty.")
+
+    source = _read_source(args.file)
+    full = parse(source)
+    resume = parse(source, args.version) if args.version is not None else full
+    result = match(posting, resume_text(resume))
+    if not result.found and not result.missing and not result.repeated:
+        print("No skills or repeated words were found in the job posting.")
+        return 0
+
+    everywhere = match(posting, resume_text(full))
+    left_out = [name for name in result.missing if name in everywhere.found]
+    missing = [name for name in result.missing if name not in left_out]
+    count = len(result.found) + len(result.missing)
+    if count:
+        print(f"Your resume has {len(result.found)} of the {count} skills and names in the job posting.")
+    else:
+        print("No skills or names were found in the job posting, only repeated words.")
+    for label, names in (
+        ("In your resume", result.found),
+        (f"In {args.file}, but not in the '{args.version}' version", left_out),
+        ("Not in your resume", missing),
+        ("Other words the posting repeats, not in your resume", [f"{w} ({n} times)" for w, n in result.repeated]),
+    ):
+        if names:
+            print(f"\n{label}:\n  {', '.join(names)}")
+    if args.version is None and full.versions and count:
+        print("\nBy version:")
+        for version in full.versions:
+            found = len(match(posting, resume_text(parse(source, version))).found)
+            print(f"  --for {version}: {found} of {count}")
+    print("\nThis compares words, not meaning, so it can miss some and list a few that do not matter. "
+          "Add only what is true.")
+    return 0
+
+
 def _build_command(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="mdresume",
         description="Turn a Markdown file into a PDF and HTML resume.",
         epilog="Run 'mdresume init' to create a sample resume.md and resume.css, "
-               "or 'mdresume check' to look for problems in your resume.",
+               "'mdresume check' to look for problems in your resume, "
+               "or 'mdresume match job.txt' to compare it with a job posting.",
     )
     _add_source_options(parser)
     parser.add_argument("--public", action="store_true",
@@ -174,17 +236,21 @@ def _base_url(source: Path) -> str:
     return source.resolve().parent.as_uri() + "/"
 
 
-def _load(args) -> tuple[Resume, str, str]:
-    """Return the parsed resume, its theme and the local CSS."""
-    source: Path = args.file
+def _read_source(source: Path) -> str:
     if not source.is_file():
         hint = " Run 'mdresume init' to create one." if source == Path(DEFAULT_INPUT) else ""
         raise ResumeError(f"{source} was not found.{hint}")
+    return _read(source)
+
+
+def _load(args) -> tuple[Resume, str, str]:
+    """Return the parsed resume, its theme and the local CSS."""
+    text = _read_source(args.file)
     css_path = _css_path(args)
     if args.css and not css_path.is_file():
         raise ResumeError(f"CSS file {css_path} was not found.")
 
-    resume = parse(_read(source), args.version)
+    resume = parse(text, args.version)
     if not resume.name:
         _warn("Warning: no name found. Add 'name: Your Name' at the top of the file.")
     theme = args.theme or resume.meta.get("theme") or DEFAULT_THEME

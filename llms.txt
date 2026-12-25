@@ -45,6 +45,8 @@ mdresume [FILE]              Build FILE (default: resume.md)
 mdresume check [FILE]        Read the PDF back as text and report problems; writes no files
   --for, --theme, --css      As above
   --text                     Only print the text found in the PDF
+mdresume match JOB [FILE]    Compare FILE with a job posting in the text file JOB (- reads stdin)
+  --for NAME                 Compare a tailored version, and list what it leaves out
 mdresume init [DIR] [--no-git | --publish]
 ```
 
@@ -174,6 +176,8 @@ Put rules in `resume.css` beside the Markdown file. They load after the theme, s
 - To fit a page limit, build with `--fit N`. If it warns that the resume does not fit, trim the text
   or try `--theme compact`. `--fit` and `--max-pages` cannot be used together.
 - Run `mdresume check` when the resume is finished, and fix every line that starts with `Problem:`.
+- For a job posting, run `mdresume match` to see missing skills. Ask the user which ones they really
+  have; do not add the others.
 - To tailor a resume to a job, add tags to the one file instead of copying it.
 
 ## More

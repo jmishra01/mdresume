@@ -55,6 +55,7 @@ mdresume
 | `mdresume --fit 1` | Tighten the PDF until it fits one page. See [below](#fit-to-pages) |
 | `mdresume --max-pages 1` | Only warn when the PDF is too long |
 | `mdresume check` | Look for problems before you send it. See [below](#check-your-resume) |
+| `mdresume match job.txt` | Compare your resume with a job posting. See [below](#match-a-job-posting) |
 | `mdresume --watch` | Rebuild on every save, with a live preview in your browser |
 
 `--watch` opens a preview tab in your default browser and reloads it each time you save the
@@ -80,6 +81,22 @@ Add `--for backend`, `--theme` or `--css` to check what you will send. `mdresume
 prints the text it read. Scanners differ, so a clean result is not a promise that every one reads
 your resume correctly. Text in scripts such as Arabic, Hebrew and Hindi is skipped, because it
 cannot be read back reliably.
+
+### Match a job posting
+
+Save the text of a job posting in a file, then run:
+
+```bash
+mdresume match job.txt
+```
+
+It lists the skills and names in the posting that your resume has, the ones it does not, and other
+words the posting repeats. If you use [tailored versions](#tailored-versions), it also shows how
+many each version covers. With `--for backend`, it points out what is in your file but not in that
+version. Use `mdresume match -` to paste the posting instead.
+
+Nothing leaves your computer. It compares words, not meaning, so read the list with care and add
+only what is true. It works best with postings in English.
 
 ### Fit to pages
 
