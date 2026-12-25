@@ -28,8 +28,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/jmishra01/mdresume"
-Issues = "https://github.com/jmishra01/mdresume/issues"
+Homepage = "https://github.com/jmishra01/markdown-resume"
+Issues = "https://github.com/jmishra01/markdown-resume/issues"
 
 [project.scripts]
 mdresume = "mdresume.cli:main"
