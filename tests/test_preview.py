@@ -49,6 +49,30 @@ def test_open_tab_is_told_about_a_change(preview):
     connection.close()
 
 
+def test_page_loads_the_script_that_shows_sheets(preview):
+    path = "/.mdresume/pages.js"
+    assert f'import {{ showPages }} from "{path}"' in get(preview)[1]
+    status, script = get(preview, path)
+    assert status == 200 and "export function showPages" in script
+
+
+def test_preview_is_tightened_like_the_pdf(preview, monkeypatch):
+    source = preview.root / "resume.md"
+    source.write_text("# Jane\n")
+    steps = iter([6, 6, 0])
+    monkeypatch.setattr(cli, "write_fitted_pdf", lambda *args: (1, next(steps), 1))
+    shown = []
+    monkeypatch.setattr(preview, "show", shown.append)
+    args = cli.argparse.Namespace(
+        file=source, css=None, version=None, theme=None, public=False, output_dir=None,
+        format="pdf", fit=1, max_pages=None,
+    )
+    for _ in range(3):
+        cli.build(args, preview)
+    # Later builds start from the last step, so the preview changes only when the step does.
+    assert ["8.5pt" in html for html in shown] == [False, True, True, True, False]
+
+
 def test_serves_only_page_assets_inside_the_folder(preview):
     (preview.root / "my photo.png").write_text("photo")
     (preview.root / "notes.txt").write_text("private")

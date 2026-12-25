@@ -6,6 +6,7 @@ import os
 import threading
 from html import escape
 from http.server import BaseHTTPRequestHandler
+from importlib.resources import files
 from pathlib import Path
 from socketserver import ThreadingTCPServer
 from urllib.parse import unquote, urlsplit
@@ -13,6 +14,7 @@ from urllib.parse import unquote, urlsplit
 HOST = "127.0.0.1"
 PORT = 8765
 _EVENTS = "/.mdresume/events"
+_PAGES = "/.mdresume/pages.js"
 # Only files a resume page can use are served, not everything in the folder.
 _ASSETS = {
     ".avif": "image/avif", ".gif": "image/gif", ".ico": "image/x-icon", ".jpeg": "image/jpeg",
@@ -20,11 +22,15 @@ _ASSETS = {
     ".otf": "font/otf", ".ttf": "font/ttf", ".woff": "font/woff", ".woff2": "font/woff2",
     ".css": "text/css; charset=utf-8",
 }
-_RELOAD = """
+_SCRIPT = """
 <script>
 new EventSource("%s").onmessage = (event) => {
   if (event.data !== "%s") location.reload();
 };
+</script>
+<script type="module">
+import { showPages } from "%s";
+addEventListener("resize", showPages(document));
 </script>
 """
 _ERROR = """
@@ -43,6 +49,7 @@ class Preview(ThreadingTCPServer):
         self.root = root.resolve()
         self._html = "<!DOCTYPE html><title>Resume</title><p>Building…</p>"
         self._error = ""
+        self.fit_step = 0  # how much the last PDF was tightened by --fit
         self._changed = threading.Condition()
         self._set_version()
         try:
@@ -79,7 +86,7 @@ class Preview(ThreadingTCPServer):
     def page(self) -> str:
         with self._changed:
             error = _ERROR % escape(self._error) if self._error else ""
-            return self._html + error + _RELOAD % (_EVENTS, self._version)
+            return self._html + error + _SCRIPT % (_EVENTS, self._version, _PAGES)
 
     def wait(self, seen: str, timeout: float) -> str:
         """Return the current version, waiting for one that differs from `seen`."""
@@ -105,6 +112,9 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(self.server.page().encode("utf-8"), "text/html; charset=utf-8")
         elif path == _EVENTS:
             self._events()
+        elif path == _PAGES:
+            script = files("mdresume") / "templates" / "pages.js"
+            self._send(script.read_bytes(), "text/javascript; charset=utf-8")
         else:
             self._asset(path)
 

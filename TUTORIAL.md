@@ -59,6 +59,7 @@ mdresume --watch
 ```
 
 A preview opens in your browser and reloads each time you save `resume.md` or `resume.css`.
+It shows the pages as separate sheets of paper, so you can see what falls on each one.
 Mistakes show at the bottom of the page. Leave it running while you follow the next steps, and
 press Ctrl+C when you want to stop.
 

@@ -21,6 +21,7 @@ def main() -> None:
     site.mkdir(parents=True, exist_ok=True)
     for name in STATIC:
         shutil.copy(WEB / name, site / name)
+    shutil.copy(PACKAGE / "templates" / "pages.js", site / "pages.js")
     for name in ("resume.md", "resume.css"):
         shutil.copy(PACKAGE / "sample" / name, site / f"sample-{name}")
     with tempfile.TemporaryDirectory() as tmp:

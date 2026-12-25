@@ -198,7 +198,7 @@ def build(args, preview: Preview | None = None) -> None:
     hidden = hide_private(resume) if args.public else {}
     check_hidden(render(resume, theme, css), hidden)
     if preview:  # before the PDF, which takes a few seconds
-        preview.show(render(resume, theme, css))
+        preview.show(render(resume, theme, css, fit_css=fit_css(preview.fit_step)))
 
     out_dir = args.output_dir or source.parent
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -222,6 +222,9 @@ def build(args, preview: Preview | None = None) -> None:
             )
         else:
             pages = write_pdf(render(resume, theme, css, base_url), target)
+        if preview and step != preview.fit_step:
+            preview.fit_step = step
+            preview.show(render(resume, theme, css, fit_css=fit_css(step)))
         how = f", fitted with {describe(step)}" if step else ""
         print(f"Created {target} ({pages} page{'s' if pages != 1 else ''}{how})")
         if args.fit and pages > args.fit:
