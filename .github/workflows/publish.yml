@@ -12,6 +12,10 @@ permissions:
 jobs:
   test:
     uses: ./.github/workflows/test.yml
+    with:
+      # macOS runners can be unavailable for long periods, which blocks releases.
+      # Every push to main is still tested on macOS.
+      os: '["ubuntu-latest", "windows-latest"]'
 
   build:
     needs: test
