@@ -1,39 +1,5 @@
-<!DOCTYPE html>
-<html lang="{{ lang }}">
-<head>
-<meta charset="utf-8">
-{% if base_url %}
-<base href="{{ base_url }}">
-{% endif %}
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ resume.name ~ " – Resume" if resume.name else "Resume" }}</title>
-{% for css in styles %}
-<style>
-{{ css | html }}
-</style>
-{% endfor %}
-</head>
-<body class="theme-{{ theme }}">
-<main class="resume">
-<header class="resume-header">
-{% if resume.name %}
-<h1 class="name">{{ resume.name }}</h1>
-{% endif %}
-{% if resume.title %}
-<p class="title">{{ resume.title }}</p>
-{% endif %}
-{% if resume.contacts %}
-<ul class="contacts">
-{% for contact in resume.contacts %}
-<li class="contact contact-{{ contact.kind }}">{% if contact.url %}<a href="{{ contact.url }}">{{ contact.text }}</a>{% else %}{{ contact.text }}{% endif %}</li>
-{% endfor %}
-</ul>
-{% endif %}
-</header>
-{% if resume.intro %}
-<div class="intro">{{ resume.intro | html }}</div>
-{% endif %}
-{% for section in resume.sections %}
+{% macro render_sections(sections) %}
+{% for section in sections %}
 <section class="section section-{{ section.slug }}">
 <h2 class="section-title">{{ section.title | html }}</h2>
 {% if section.body %}
@@ -57,6 +23,52 @@
 {% endfor %}
 </section>
 {% endfor %}
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+{% if base_url %}
+<base href="{{ base_url }}">
+{% endif %}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ resume.name ~ " – Resume" if resume.name else "Resume" }}</title>
+{% for css in styles %}
+<style>
+{{ css | html }}
+</style>
+{% endfor %}
+</head>
+<body class="theme-{{ theme }}{{ " has-sidebar" if resume.sidebar }}">
+<main class="resume">
+<header class="resume-header">
+{% if resume.name %}
+<h1 class="name">{{ resume.name }}</h1>
+{% endif %}
+{% if resume.title %}
+<p class="title">{{ resume.title }}</p>
+{% endif %}
+{% if resume.contacts %}
+<ul class="contacts">
+{% for contact in resume.contacts %}
+<li class="contact contact-{{ contact.kind }}">{% if contact.url %}<a href="{{ contact.url }}">{{ contact.text }}</a>{% else %}{{ contact.text }}{% endif %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+</header>
+{% if resume.intro %}
+<div class="intro">{{ resume.intro | html }}</div>
+{% endif %}
+{% if resume.sidebar %}
+{# The main column comes first so that text extracted from the PDF keeps a sensible order. #}
+<div class="columns">
+<div class="main-column">
+{{ render_sections(resume.sections) }}</div>
+<div class="sidebar">
+{{ render_sections(resume.sidebar) }}</div>
+</div>
+{% else %}
+{{ render_sections(resume.sections) }}{% endif %}
 </main>
 </body>
 </html>

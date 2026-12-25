@@ -48,6 +48,7 @@ class Resume:
     contacts: list[Contact] = field(default_factory=list)
     intro: str = ""
     sections: list[Section] = field(default_factory=list)
+    sidebar: list[Section] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
 
 
@@ -108,7 +109,25 @@ def parse(text: str) -> Resume:
         pending.append(token)
         i += 1
     flush()
+    _move_to_sidebar(resume)
     return resume
+
+
+def _move_to_sidebar(resume: Resume) -> None:
+    """Move the sections named by `sidebar` out of the main column, in the order given."""
+    names = resume.meta.get("sidebar") or []
+    if isinstance(names, str):
+        names = [names]
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise ResumeError("'sidebar' must be a list of section headings, for example '[Skills, Education]'.")
+    headings = ", ".join(s.slug.replace("-", " ") for s in resume.sections) or "none"
+    for slug in dict.fromkeys(_slug(n) for n in names):
+        found = [s for s in resume.sections if s.slug == slug]
+        if not found:
+            name = next(n for n in names if _slug(n) == slug)
+            raise ResumeError(f"'sidebar' lists '{name}', but there is no such section. Sections: {headings}.")
+        resume.sidebar += found
+        resume.sections = [s for s in resume.sections if s.slug != slug]
 
 
 def _split_front_matter(text: str) -> tuple[dict, str]:

@@ -10,6 +10,8 @@
   --section-gap: 14pt;
   --entry-gap: 9pt;
   --item-gap: 2pt;
+  --sidebar-width: 32%;
+  --sidebar-gap: 8mm;
 }
 
 @page { size: A4; margin: 14mm 16mm; }
@@ -53,6 +55,11 @@ img { max-width: 100%; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 2pt 8pt 2pt 0; vertical-align: top; }
 
+/* Two columns, when the resume lists sections under `sidebar`. */
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) var(--sidebar-width); column-gap: var(--sidebar-gap); }
+.sidebar .entry-header { display: block; }
+.sidebar .entry-date { text-align: left; white-space: normal; }
+
 /* Keep headings with the text that follows them, and bullets whole. */
 .section-title, .entry-header { break-after: avoid; break-inside: avoid; }
 li, tr { break-inside: avoid; }
@@ -64,4 +71,5 @@ p { orphans: 2; widows: 2; }
 }
 @media screen and (max-width: 700px) {
   .resume { margin: 0; padding: 20px; box-shadow: none; }
+  .columns { display: block; }
 }

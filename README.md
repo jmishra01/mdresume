@@ -78,7 +78,20 @@ All details at the top are optional. `lang` is also accepted (default `en`). Wit
 - `###` starts an entry: `Title | Organisation | Location | Dates`. Everything after the
   title is optional. The last part counts as the date if it has a year or a word like
   "Present". Write `\|` for a literal bar.
+- `sidebar` in the details at the top moves sections to a second column. See below.
 - HTML inside the Markdown is passed through, so build only files you trust.
+
+### Two columns
+
+List the sections to show in a narrow column on the right. This works with every theme:
+
+```yaml
+sidebar: [Skills, Education]
+```
+
+They appear in the order you list them, and the other sections stay in the main column. Case
+does not matter. In the PDF's text, the main column comes before the sidebar, but some resume
+scanners still handle columns badly, so one column is the safer choice for online applications.
 
 ## Styling
 
@@ -92,11 +105,12 @@ so your rules win. Most changes need one variable:
 
 Variables: `--font-body`, `--font-heading`, `--font-size`, `--line-height`, `--text`,
 `--muted`, `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`. The `swiss`
-theme also has `--indent`, the width of its left margin column.
+theme also has `--indent`, the width of its left margin column. With a sidebar, use
+`--sidebar-width` and `--sidebar-gap`.
 
 Classes: `.name`, `.title`, `.contacts`, `.contact-email`, `.intro`, `.section`,
 `.section-title`, `.entry`, `.entry-title`, `.entry-org`, `.entry-location`, `.entry-date`,
-`.entry-body`. Each section also gets a class from its heading: `## Skills` becomes
+`.entry-body`, `.columns`, `.main-column`, `.sidebar`. Each section also gets a class from its heading: `## Skills` becomes
 `.section-skills`.
 
 Image and font paths, including those in the CSS, are relative to the Markdown file. If you

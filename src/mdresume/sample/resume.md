@@ -8,6 +8,8 @@ links:
   - GitHub: https://github.com/example
   - LinkedIn: https://www.linkedin.com/in/example
 theme: classic
+# For two columns, list the sections to put at the side:
+# sidebar: [Skills, Education]
 ---
 
 Backend engineer with eight years of experience building payment and data

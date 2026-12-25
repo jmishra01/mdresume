@@ -123,3 +123,19 @@ def test_page_limit_warning(folder, capsys):
     (folder / "resume.md").write_text("# J\n\n## A\n\n" + "Line\n\n" * 200)
     assert cli.main(["-f", "pdf", "--max-pages", "1"]) == 0
     assert "over your limit of 1" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(not pdf.find_browser(), reason="no Chromium-based browser")
+@pytest.mark.parametrize("theme", themes())
+def test_sidebar_pdf_keeps_columns_apart(folder, theme):
+    jobs = "".join(f"### Role {n} | Firm | {2000 + n}\n\n- Did useful work\n- And more\n\n" for n in range(24))
+    (folder / "resume.md").write_text(
+        "---\nname: J\nsidebar: [Skills]\n---\n\n## Skills\n\n- Python\n- Go\n\n## Work\n\n" + jobs
+    )
+    assert cli.main(["-f", "pdf", "-t", theme]) == 0
+    pages = [page.extract_text() for page in PdfReader(folder / "resume.pdf").pages]
+    assert len(pages) > 1
+    first = [line.strip().lower() for line in pages[0].splitlines()]
+    assert first.index("work") < first.index("skills")
+    assert "python" in first[first.index("skills") + 1]
+    assert "Role 23" in pages[-1]

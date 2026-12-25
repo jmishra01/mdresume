@@ -63,3 +63,20 @@ def test_reference_link_in_heading():
 def test_bad_details_give_a_clear_error(meta):
     with pytest.raises(ResumeError):
         parse(f"---\n{meta}\n---\n")
+
+
+SIDEBAR = "---\nsidebar: {}\n---\n\n## Work\n\n## Skills & Tools\n\n## Education\n"
+
+
+def test_sidebar_moves_sections_in_the_order_given():
+    resume = parse(SIDEBAR.format("[education, SKILLS & Tools, Education]"))
+    assert [s.slug for s in resume.sections] == ["work"]
+    assert [s.slug for s in resume.sidebar] == ["education", "skills-tools"]
+    assert [s.slug for s in parse(SIDEBAR.format("Education")).sidebar] == ["education"]
+    assert parse(SIDEBAR.format("")).sidebar == []
+
+
+@pytest.mark.parametrize("value, message", [("[Hobbies]", "'Hobbies'.*work"), ("{a: b}", "must be a list")])
+def test_bad_sidebar_is_reported(value, message):
+    with pytest.raises(ResumeError, match=message):
+        parse(SIDEBAR.format(value))

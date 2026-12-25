@@ -5,6 +5,9 @@
   --section-gap: 11pt;
   --indent: 36mm;
 }
+/* With a sidebar there is no room for the margin column. */
+.has-sidebar { --indent: 0mm; }
+.has-sidebar .section-title { margin-bottom: 4pt; }
 .resume-header, .intro, .section-body, .entry { margin-left: var(--indent); }
 .name { font-size: 3em; font-weight: 700; letter-spacing: -.025em; line-height: 1.05; }
 .title { font-size: 1.3em; margin-top: 2pt; }
