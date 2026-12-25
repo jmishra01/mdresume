@@ -266,6 +266,14 @@ push yours to it, and from then on you can edit `resume.md` on the GitHub websit
 rebuilds the PDF and HTML. See [Edit on GitHub](README.md#edit-on-github) for where to find them,
 how to turn them into a website, and how to attach the PDF to a release.
 
+To post your resume somewhere else, leave out your email and phone number:
+
+```bash
+mdresume --public
+```
+
+This creates `resume-public.pdf` and `resume-public.html`.
+
 ## If something goes wrong
 
 | Message or problem | What to do |

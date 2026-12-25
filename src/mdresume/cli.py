@@ -15,6 +15,7 @@ from .history import add_workflow, start_history
 from .parser import parse
 from .pdf import write_pdf
 from .preview import Preview
+from .public import check_hidden, hide_private
 from .render import DEFAULT_THEME, render, themes
 from .versions import slug
 
@@ -90,6 +91,8 @@ def _build_command(argv: list[str]) -> int:
                         help="Markdown file (default: resume.md)")
     parser.add_argument("--for", dest="version", metavar="NAME",
                         help="build a tailored version, leaving out content tagged only for others")
+    parser.add_argument("--public", action="store_true",
+                        help="leave out your email and phone number, for posting online")
     parser.add_argument("-t", "--theme", choices=themes(),
                         help=f"built-in theme (default: {DEFAULT_THEME})")
     parser.add_argument("-c", "--css", type=Path,
@@ -139,16 +142,20 @@ def build(args, preview: Preview | None = None) -> None:
         raise ResumeError(f"CSS file {css_path} was not found.")
 
     resume = parse(_read(source), args.version)
+    hidden = hide_private(resume) if args.public else {}
     if not resume.name:
         _warn("Warning: no name found. Add 'name: Your Name' at the top of the file.")
     theme = args.theme or resume.meta.get("theme") or DEFAULT_THEME
     css = _read(css_path) if css_path.is_file() else ""
+    check_hidden(render(resume, theme, css), hidden)
     if preview:  # before the PDF, which takes a few seconds
         preview.show(render(resume, theme, css))
 
     out_dir = args.output_dir or source.parent
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = f"{source.stem}-{slug(args.version)}" if args.version is not None else source.stem
+    if args.public:
+        stem += "-public"
 
     if args.format != "pdf":
         target = out_dir / f"{stem}.html"

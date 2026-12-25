@@ -32,6 +32,8 @@ ends with an error.
 ```text
 mdresume [FILE]              Build FILE (default: resume.md)
   --for NAME                 Build a tailored version, as FILE-NAME.pdf and FILE-NAME.html
+  --public                   Leave out the details listed under `private`, as FILE-public.pdf and
+                             FILE-public.html; fails if a hidden email or phone is in the text
   -t, --theme THEME          classic (default), modern, compact or swiss; overrides the file's theme
   -c, --css PATH             CSS file (default: resume.css beside the Markdown file, if present)
   -o, --output-dir DIR       Where to write the results
@@ -107,6 +109,8 @@ Details, all optional:
 - `sidebar`: a list of section headings to move to a second column, such as `[Skills, Education]`.
   Each must match a `##` heading; case does not matter.
 - `sidebar-position`: `left` or `right` (default).
+- `private`: what `--public` leaves out, from email, phone, location and website (default
+  `[email, phone]`).
 - `versions`: names of tailored versions, each with details that replace the ones above.
 
 Quote any value that contains `: `. Other keys are ignored without a warning.
