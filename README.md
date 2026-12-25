@@ -55,6 +55,33 @@ mdresume
 Markdown or CSS. The preview is served only on your own computer, normally at
 `http://127.0.0.1:8765/`. Build errors show at the bottom of the page. Press Ctrl+C to stop.
 
+## Edit on GitHub
+
+`mdresume init` also adds a GitHub workflow, `.github/workflows/resume.yml`. Once your project is
+on GitHub, you can edit your resume there with nothing installed: open `resume.md`, click the
+pencil, and commit to `main` or `master`. GitHub then rebuilds the PDF and HTML.
+
+- **Download them:** open the **Actions** tab, choose the latest run, and get the `resume` file
+  under **Artifacts**.
+- **Or publish them:** set **Settings > Pages > Source** to **GitHub Actions**, then choose
+  **Actions > Resume > Run workflow**. Your resume becomes a website, with the PDF at
+  `resume.pdf`, and each later commit updates it.
+
+Anyone can open that website, normally even when the project is private, so check which contact
+details you include. A public project also shows `resume.md` and its whole history. On a free
+GitHub plan, Pages needs a public project.
+
+For a project you already have, run this in its top folder, then commit and push the new file. It
+expects your resume to be called `resume.md`:
+
+```bash
+mdresume init --publish
+```
+
+If that project already publishes a website through GitHub Actions, the resume would replace it, so
+give your resume its own project. The PDF is made on Linux, whose fonts differ, so lines may wrap
+in other places than on your computer.
+
 ## Markdown format
 
 ```markdown

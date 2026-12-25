@@ -1,0 +1,76 @@
+# Created by mdresume. Each push to GitHub rebuilds your resume as a PDF and a web page.
+#
+# Download the results from the "resume" artifact at the bottom of each run, in the Actions tab.
+#
+# To also put them on a website, set Settings > Pages > Source to "GitHub Actions", then run this
+# again. Anyone can open that website, so check your phone number and address first.
+name: Resume
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+concurrency:
+  group: resume
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      pages: ${{ steps.pages.outputs.source }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - run: uv tool install git+https://github.com/jmishra01/mdresume
+      - name: Build the resume
+        run: |
+          mdresume resume.md --output-dir _site
+          # For a tailored version, add a line such as:
+          # mdresume resume.md --for backend --output-dir _site
+      - name: Add images and fonts, and make the resume the home page
+        run: |
+          git ls-files -z -- '*.png' '*.jpg' '*.jpeg' '*.gif' '*.svg' '*.webp' '*.woff' '*.woff2' '*.ttf' '*.otf' |
+            git checkout-index -z --stdin --prefix=_site/
+          cp _site/resume.html _site/index.html
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: resume
+          path: _site/
+      - name: Check whether GitHub Pages is on
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)" || source=off
+          if [ "$source" != workflow ]; then
+            source=off
+            echo "::notice::No website was published. To publish one, set Settings > Pages > Source to GitHub Actions."
+          fi
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+      - if: steps.pages.outputs.source == 'workflow'
+        uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: _site
+
+  publish:
+    needs: build
+    if: needs.build.outputs.pages == 'workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5.0.1

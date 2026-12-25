@@ -10,7 +10,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import ResumeError, __version__
-from .history import start_history
+from .history import add_workflow, start_history
 from .parser import parse
 from .pdf import write_pdf
 from .preview import Preview
@@ -52,8 +52,16 @@ def _init(argv: list[str]) -> int:
         prog="mdresume init", description="Create a sample resume.md and resume.css, with a git history."
     )
     parser.add_argument("directory", nargs="?", type=Path, default=Path("."))
-    parser.add_argument("--no-git", action="store_true", help="do not create a git project")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--no-git", action="store_true", help="do not create a git project")
+    group.add_argument("--publish", action="store_true",
+                       help="only add the GitHub workflow that rebuilds resume.md on every push, to an existing git project")
     args = parser.parse_args(argv)
+    if args.publish:
+        if not (args.directory / DEFAULT_INPUT).is_file():
+            raise ResumeError(f"{args.directory / DEFAULT_INPUT} was not found. The workflow builds that file.")
+        print(add_workflow(args.directory))
+        return 0
     args.directory.mkdir(parents=True, exist_ok=True)
     names = [DEFAULT_INPUT, LOCAL_CSS]
     for name in names:
