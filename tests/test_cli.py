@@ -39,7 +39,9 @@ def test_init_commits_only_resume_files(folder):
     (folder / "private.txt").write_text("x")
     assert cli.main(["init"]) == 0
     assert git(folder, "log", "--format=%s").split("\n")[0] == "Start resume"
-    assert git(folder, "ls-files").split() == [".gitignore", "resume.css", "resume.md"]
+    assert git(folder, "ls-files").split() == [
+        ".github/workflows/resume.yml", ".gitignore", "resume.css", "resume.md",
+    ]
     cli.main(["-f", "html"])
     assert "resume.html" not in git(folder, "status", "--porcelain")
 
@@ -51,6 +53,34 @@ def test_init_leaves_an_existing_git_project_alone(folder, capsys):
     assert not (folder / "cv" / ".gitignore").exists()
     assert git(folder, "diff", "--cached", "--name-only") == ""
     assert "Already in a git project" in capsys.readouterr().out
+    assert not (folder / "cv" / ".github").exists()
+
+
+def test_init_publish_adds_only_the_workflow(folder, capsys):
+    workflow = folder / ".github" / "workflows" / "resume.yml"
+    (folder / "resume.md").write_text("mine")
+    assert cli.main(["init", "--publish"]) == 1  # not a git project
+    git(folder, "init")
+    assert cli.main(["init", "--publish"]) == 0
+    assert "mdresume resume.md" in workflow.read_text("utf-8")
+    assert not (folder / "resume.css").exists()
+    assert git(folder, "diff", "--cached", "--name-only") == ""
+
+    workflow.write_text("mine")
+    assert cli.main(["init", "--publish"]) == 0
+    assert workflow.read_text() == "mine"
+    assert "Kept existing" in capsys.readouterr().out
+
+
+def test_init_publish_needs_the_top_folder_and_a_resume(folder, capsys):
+    git(folder, "init")
+    assert cli.main(["init", "--publish"]) == 1
+    assert "resume.md was not found" in capsys.readouterr().err
+    (folder / "cv").mkdir()
+    (folder / "cv" / "resume.md").write_text("mine")
+    assert cli.main(["init", "cv", "--publish"]) == 1
+    assert "top folder" in capsys.readouterr().err
+    assert not (folder / "cv" / ".github").exists()
 
 
 def test_init_no_git(folder):

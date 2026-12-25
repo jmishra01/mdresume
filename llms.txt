@@ -1,0 +1,175 @@
+# mdresume
+
+> A command-line tool that turns one Markdown file into a PDF and HTML resume, styled with CSS.
+> This file tells language models how to write resumes for it and run it.
+
+- Command: `mdresume`. PyPI package: `mdresume-cli`. Python 3.10 or later.
+- Web app, no install: https://jmishra01.github.io/mdresume/
+- Source: https://github.com/jmishra01/mdresume
+
+## Quick start
+
+```bash
+uv tool install git+https://github.com/jmishra01/mdresume
+mdresume init my-resume --no-git
+cd my-resume
+mdresume
+```
+
+`init` creates a sample `resume.md` and `resume.css`, and never overwrites existing files. Without
+`--no-git` it also starts a git project with a first commit, unless it is already inside one. That
+project includes a GitHub workflow that rebuilds `resume.md` on every push and attaches the PDF to each published release. `mdresume init --publish`
+adds only the workflow, to the top folder of an existing git project.
+`mdresume` then writes `resume.html` and `resume.pdf` beside the Markdown file, replacing earlier
+output.
+
+PDF output needs Chrome, Edge, Chromium or (on macOS) Brave. Set `MDRESUME_BROWSER` to a browser's
+path to choose one. Without a browser, use `--format html`; the default still writes the HTML, but
+ends with an error.
+
+## Commands
+
+```text
+mdresume [FILE]              Build FILE (default: resume.md)
+  --for NAME                 Build a tailored version, as FILE-NAME.pdf and FILE-NAME.html
+  -t, --theme THEME          classic (default), modern, compact or swiss; overrides the file's theme
+  -c, --css PATH             CSS file (default: resume.css beside the Markdown file, if present)
+  -o, --output-dir DIR       Where to write the results
+  -f, --format FORMAT        all (default), pdf or html
+  --fit N                    Tighten spacing, then text (never below 8.5pt), until the PDF fits N
+                             pages; if it cannot, warn and keep the normal size, exit code 0
+  --max-pages N              Warn if the PDF is longer than N pages; the exit code stays 0
+  -w, --watch                Rebuild on save with a browser preview; runs until Ctrl+C
+mdresume init [DIR] [--no-git | --publish]
+```
+
+The exit code is 0 on success, 1 for a problem in the files or environment, and 2 for wrong
+arguments. Errors and warnings go to stderr. In scripts and agents, do not use `--watch`, because
+it does not exit. The page count is printed: `Created resume.pdf (1 page)`.
+
+## Complete example
+
+```markdown
+---
+name: Jane Doe
+title: Software Engineer
+email: jane@example.com
+phone: +1 555 010 0199
+location: Berlin, Germany
+website: https://example.com
+links:
+  - GitHub: https://github.com/example
+  - LinkedIn: https://www.linkedin.com/in/example
+theme: modern
+versions:
+  backend:
+    title: Backend Engineer
+  data:
+    title: Data Engineer
+---
+
+Engineer with eight years of experience building payment and data systems.
+
+## Experience
+
+### Senior Engineer | Acme Corp | Berlin | 2022 – Present
+
+- Mentored three engineers
+- Cut API latency by 40% {for: backend}
+- Built the event pipeline {for: backend, data}
+
+### Engineer | Example Labs | 2018 – 2022
+
+- Halved the release time
+
+## Skills
+
+- **Languages:** Python, Go, SQL
+
+## Education
+
+### BSc Computer Science | Example University | 2014 – 2018
+
+## Publications {for: data}
+
+- Replaying event streams, 2023
+```
+
+## Markdown rules
+
+The file has three parts: YAML details between `---` lines, an introduction, and sections.
+
+Details, all optional:
+
+- `name`, `title`, `email`, `phone`, `location`, `website`: single values.
+- `links`: a list of `- Label: URL` items.
+- `theme`: a theme name. `lang`: the page language (default `en`).
+- `sidebar`: a list of section headings to move to a second column, such as `[Skills, Education]`.
+  Each must match a `##` heading; case does not matter.
+- `sidebar-position`: `left` or `right` (default).
+- `versions`: names of tailored versions, each with details that replace the ones above.
+
+Quote any value that contains `: `. Other keys are ignored without a warning.
+
+Content:
+
+- Text before the first `##` is the introduction.
+- `##` starts a section. Use any names, in any order.
+- `###` starts an entry: `### Title | Organisation | Location | Dates`. Only the title is required.
+- Put a space on each side of every `|`. Write `\|` for a literal bar.
+- The last part is the date only if it has a year from 1900 to 2099 or the word present, current,
+  ongoing or now. Otherwise the parts are read as title, organisation and location.
+- Text and bullets under an entry are ordinary Markdown. Tables and `~~strikethrough~~` work.
+- Do not put the name in a `#` heading when `name` is set, or it appears twice.
+- Do not write `---` directly under a line of text. Markdown reads that line as a `##` heading.
+- HTML is passed through unchanged, so build only trusted files.
+
+## Tailored versions
+
+Put `{for: NAME}` or `{for: NAME, NAME}` at the very end of a heading, paragraph or bullet.
+
+- Untagged content is in every version.
+- A tag on a `##` or `###` heading covers everything under it. A tag on a bullet covers its nested
+  bullets.
+- A section left empty is dropped.
+- Without `--for`, everything is included. Tags are never shown.
+- If `versions` is present, it must list every name used in a tag.
+
+`mdresume --for backend` on the example above creates `resume-backend.pdf` and
+`resume-backend.html`, with the title "Backend Engineer" and no Publications section.
+
+## Styling
+
+Put rules in `resume.css` beside the Markdown file. They load after the theme, so they win.
+
+```css
+:root { --accent: #8a2846; --font-size: 10.5pt; }
+@page { size: letter; margin: 0.6in; }
+.section-skills { font-size: 0.95em; }
+```
+
+- Paper is A4 unless `@page` changes it.
+- Variables: `--font-body`, `--font-heading`, `--font-size`, `--line-height`, `--text`, `--muted`,
+  `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`, `--sidebar-width`,
+  `--sidebar-gap`, and `--indent` (`swiss` only).
+- Classes: `.name`, `.title`, `.contacts`, `.contact-email`, `.intro`, `.section`, `.section-title`,
+  `.entry`, `.entry-title`, `.entry-org`, `.entry-location`, `.entry-date`, `.entry-body`,
+  `.columns`, `.main-column`, `.sidebar`.
+- Each section has a class made from its heading: `## Open Source` becomes `.section-open-source`.
+- Image and font paths are relative to the Markdown file, including those in the CSS. The web app
+  needs full `https://` addresses instead.
+
+## Advice for models writing a resume
+
+- Use only facts the user gave you. Ask about missing dates, employers or numbers; do not invent
+  them.
+- Prefer one column for online applications, because some resume scanners handle columns badly.
+- To fit a page limit, build with `--fit N`. If it warns that the resume does not fit, trim the text
+  or try `--theme compact`. `--fit` and `--max-pages` cannot be used together.
+- To tailor a resume to a job, add tags to the one file instead of copying it.
+
+## More
+
+- [README](https://github.com/jmishra01/mdresume/blob/main/README.md): full reference and
+  development notes
+- [Tutorial](https://github.com/jmishra01/mdresume/blob/main/TUTORIAL.md): a step-by-step guide

@@ -233,7 +233,13 @@ Get a warning if the PDF is longer than one page:
 mdresume --for backend --max-pages 1
 ```
 
-If it is too long, cut some content or try `--theme compact`.
+If it is slightly too long, let mdresume tighten the spacing and text to fit:
+
+```bash
+mdresume --for backend --fit 1
+```
+
+If it still does not fit, cut some content or try `--theme compact`.
 
 To write only the PDF, into a separate folder:
 
@@ -253,6 +259,13 @@ git commit -am "Add backend and data versions"
 
 The PDF and HTML files are left out, because you can always build them again.
 
+## 11. Edit and publish on GitHub
+
+`init` also added a workflow that lets GitHub build your resume. Create an empty project on GitHub,
+push yours to it, and from then on you can edit `resume.md` on the GitHub website. Each commit
+rebuilds the PDF and HTML. See [Edit on GitHub](README.md#edit-on-github) for where to find them,
+how to turn them into a website, and how to attach the PDF to a release.
+
 ## If something goes wrong
 
 | Message or problem | What to do |
@@ -262,4 +275,5 @@ The PDF and HTML files are left out, because you can always build them again.
 | `The details at the top of the file are not valid` | Check the line it names. Put quotes around values that contain `: ` |
 | `'sidebar' lists '...', but there is no such section` | Make the name in `sidebar` match a `##` heading |
 | `There is no version '...'` | Check the name after `--for` against your tags and `versions` |
+| GitHub refuses a push that has a workflow file | Your access token needs the `workflow` permission. With the GitHub CLI, run `gh auth refresh -s workflow` |
 | A date shows up as a location or organisation | Include a four-digit year, or a word like "Present" |

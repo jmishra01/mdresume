@@ -51,12 +51,53 @@ mdresume
 | `mdresume --css my.css` | Use another CSS file |
 | `mdresume --output-dir out` | Write the results to another folder |
 | `mdresume --format pdf` | Create only `pdf` or only `html` |
-| `mdresume --max-pages 1` | Warn when the PDF is too long |
+| `mdresume --fit 1` | Tighten the PDF until it fits one page. See [below](#fit-to-pages) |
+| `mdresume --max-pages 1` | Only warn when the PDF is too long |
 | `mdresume --watch` | Rebuild on every save, with a live preview in your browser |
 
 `--watch` opens a preview tab in your default browser and reloads it each time you save the
 Markdown or CSS. The preview is served only on your own computer, normally at
 `http://127.0.0.1:8765/`. Build errors show at the bottom of the page. Press Ctrl+C to stop.
+
+### Fit to pages
+
+`mdresume --fit 1` first tightens the spacing, then shrinks the text, and stops as soon as the
+PDF fits. The main text never goes below 8.5pt. If the resume still does not fit, you get a
+warning and the PDF keeps its normal size, so trim some content.
+
+Only the PDF changes, not the HTML or the live preview. Page margins stay as they are, and so do
+sizes and gaps you set directly in `resume.css`, rather than through its variables. Fitting
+prints the PDF up to six times, so it takes longer than a normal build.
+
+## Edit on GitHub
+
+`mdresume init` also adds a GitHub workflow, `.github/workflows/resume.yml`. Once your project is
+on GitHub, you can edit your resume there with nothing installed: open `resume.md`, click the
+pencil, and commit to `main` or `master`. GitHub then rebuilds the PDF and HTML.
+
+- **Download them:** open the **Actions** tab, choose the latest run, and get the `resume` file
+  under **Artifacts**.
+- **Or publish them:** set **Settings > Pages > Source** to **GitHub Actions**, then choose
+  **Actions > Resume > Run workflow**. Your resume becomes a website, with the PDF at
+  `resume.pdf`, and each later commit updates it.
+- **Or keep a copy in a release:** choose **Releases > Draft a new release**, pick a new tag such
+  as `v1.0`, and publish it. GitHub builds the PDF and attaches it to the release. The newest one
+  is always at `https://github.com/you/your-project/releases/latest/download/resume.pdf`.
+
+Anyone can open the website, normally even when the project is private, so check which contact
+details you include. A public project also shows `resume.md` and its whole history. On a free
+GitHub plan, Pages needs a public project.
+
+For a project you already have, run this in its top folder, then commit and push the new file. It
+expects your resume to be called `resume.md`:
+
+```bash
+mdresume init --publish
+```
+
+If that project already publishes a website through GitHub Actions, the resume would replace it, so
+give your resume its own project. The PDF is made on Linux, whose fonts differ, so lines may wrap
+in other places than on your computer.
 
 ## Markdown format
 
