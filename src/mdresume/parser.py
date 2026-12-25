@@ -51,6 +51,7 @@ class Resume:
     sections: list[Section] = field(default_factory=list)
     sidebar: list[Section] = field(default_factory=list)
     sidebar_position: str = "right"
+    versions: list[str] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
 
 
@@ -72,7 +73,7 @@ def parse(text: str, version: str | None = None) -> Resume:
     md = MarkdownIt("commonmark", {"typographer": False}).enable(["table", "strikethrough"])
     env: dict = {}
     tokens = md.parse(body, env)
-    selected = select(tokens, md, env, versions, version)
+    selected, resume.versions = select(tokens, md, env, versions, version)
     # A sidebar may name a section that this version leaves out.
     all_sections = _section_slugs(tokens) if version else set()
     tokens = selected
