@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The preview inherits this policy, so HTML in a resume can never run scripts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' https://cdn.jsdelivr.net/pyodide/; connect-src 'self'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src https: data:; base-uri 'self'; form-action 'none'">
+<title>mdresume – write your resume in Markdown</title>
+<meta name="description" content="Write a resume in Markdown, see it live, and save it as a PDF. Your text stays in your browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body data-view="edit">
+<header class="bar">
+  <h1>mdresume</h1>
+  <label>Theme <select id="theme"><option value="">From the file</option></select></label>
+  <label id="version-label" hidden>Version <select id="version"></select></label>
+  <span class="spacer"></span>
+  <button id="open" type="button">Open…</button>
+  <input id="file" type="file" accept=".md,.markdown,.txt,.css" multiple hidden>
+  <button id="save-source" type="button">Save Markdown</button>
+  <button id="save-html" type="button" disabled>Save HTML</button>
+  <button id="save-pdf" type="button" class="primary" disabled>Save PDF</button>
+</header>
+
+<div class="views" role="group" aria-label="Show">
+  <button type="button" data-show="edit" aria-pressed="true">Edit</button>
+  <button type="button" data-show="preview" aria-pressed="false">Preview</button>
+</div>
+
+<main>
+  <section class="editor" aria-label="Editor">
+    <div class="tabs" role="group" aria-label="File to edit">
+      <button type="button" data-file="markdown" aria-pressed="true">Resume</button>
+      <button type="button" data-file="css" aria-pressed="false">Style (CSS)</button>
+      <span class="spacer"></span>
+      <button id="reset" type="button" class="quiet">Start over</button>
+    </div>
+    <textarea id="markdown" aria-label="Resume in Markdown" spellcheck="true"></textarea>
+    <textarea id="css" aria-label="CSS" spellcheck="false" hidden></textarea>
+    <p id="error" role="alert" hidden></p>
+  </section>
+  <section class="preview" id="preview" aria-label="Preview">
+    <p id="status" role="status">Starting Python in your browser. The first visit takes a few seconds…</p>
+    <iframe id="page" title="Resume preview" sandbox="allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+  </section>
+</main>
+
+<footer>
+  <span>Your resume is saved only in this browser.</span>
+  <span>For a clean PDF, choose “Save as PDF” and turn off “Headers and footers”.</span>
+  <a href="https://github.com/jmishra01/mdresume#markdown-format" target="_blank" rel="noopener">Markdown guide</a>
+</footer>
+</body>
+</html>
