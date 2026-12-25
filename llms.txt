@@ -18,7 +18,7 @@ mdresume
 
 `init` creates a sample `resume.md` and `resume.css`, and never overwrites existing files. Without
 `--no-git` it also starts a git project with a first commit, unless it is already inside one. That
-project includes a GitHub workflow that rebuilds `resume.md` on every push. `mdresume init --publish`
+project includes a GitHub workflow that rebuilds `resume.md` on every push and attaches the PDF to each published release. `mdresume init --publish`
 adds only the workflow, to the top folder of an existing git project.
 `mdresume` then writes `resume.html` and `resume.pdf` beside the Markdown file, replacing earlier
 output.

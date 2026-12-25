@@ -264,7 +264,7 @@ The PDF and HTML files are left out, because you can always build them again.
 `init` also added a workflow that lets GitHub build your resume. Create an empty project on GitHub,
 push yours to it, and from then on you can edit `resume.md` on the GitHub website. Each commit
 rebuilds the PDF and HTML. See [Edit on GitHub](README.md#edit-on-github) for where to find them,
-and how to turn them into a website.
+how to turn them into a website, and how to attach the PDF to a release.
 
 ## If something goes wrong
 

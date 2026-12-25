@@ -77,8 +77,11 @@ pencil, and commit to `main` or `master`. GitHub then rebuilds the PDF and HTML.
 - **Or publish them:** set **Settings > Pages > Source** to **GitHub Actions**, then choose
   **Actions > Resume > Run workflow**. Your resume becomes a website, with the PDF at
   `resume.pdf`, and each later commit updates it.
+- **Or keep a copy in a release:** choose **Releases > Draft a new release**, pick a new tag such
+  as `v1.0`, and publish it. GitHub builds the PDF and attaches it to the release. The newest one
+  is always at `https://github.com/you/your-project/releases/latest/download/resume.pdf`.
 
-Anyone can open that website, normally even when the project is private, so check which contact
+Anyone can open the website, normally even when the project is private, so check which contact
 details you include. A public project also shows `resume.md` and its whole history. On a free
 GitHub plan, Pages needs a public project.
 

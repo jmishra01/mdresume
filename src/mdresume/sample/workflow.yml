@@ -2,6 +2,8 @@
 #
 # Download the results from the "resume" artifact at the bottom of each run, in the Actions tab.
 #
+# Publish a release on GitHub to keep a copy: the PDF built from it is attached to the release.
+#
 # To also put them on a website, set Settings > Pages > Source to "GitHub Actions", then run this
 # again. Anyone can open that website, so check your phone number and address first.
 name: Resume
@@ -9,6 +11,8 @@ name: Resume
 on:
   push:
     branches: [main, master]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +20,7 @@ permissions:
   pages: read
 
 concurrency:
-  group: resume
+  group: resume-${{ github.ref }}
 
 jobs:
   build:
@@ -45,6 +49,7 @@ jobs:
           name: resume
           path: _site/
       - name: Check whether GitHub Pages is on
+        if: github.event_name != 'release' # the website follows the branch, not releases
         id: pages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,3 +79,21 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5.0.1
+
+  release:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: resume
+          path: resume
+      - name: Attach the PDF to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" resume/*.pdf --clobber --repo "$GITHUB_REPOSITORY"
