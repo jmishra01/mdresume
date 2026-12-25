@@ -12,8 +12,11 @@ full `https://` address.
 ## Install
 
 ```bash
-uv tool install git+https://github.com/jmishra01/mdresume
+uv tool install mdresume-cli
 ```
+
+Or with pip: `pip install mdresume-cli`. The package is called `mdresume-cli`, and the command is
+`mdresume`.
 
 PDF output uses an installed Chrome, Edge, Chromium or (on macOS) Brave. Without one, you still
 get the HTML. To pick a specific browser, set `MDRESUME_BROWSER` to its path.

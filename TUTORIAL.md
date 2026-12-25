@@ -10,7 +10,7 @@ You need [uv](https://docs.astral.sh/uv/) and, for PDF output, Chrome, Edge, Chr
 macOS) Brave.
 
 ```bash
-uv tool install git+https://github.com/jmishra01/mdresume
+uv tool install mdresume-cli
 ```
 
 Check that it works:
