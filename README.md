@@ -1,0 +1,108 @@
+# mdresume
+
+Turn a Markdown file into a well-structured PDF and HTML resume, styled with CSS.
+
+## Install
+
+From this folder:
+
+```bash
+uv tool install .
+```
+
+Or with pip, inside a virtual environment: `pip install .`
+
+PDF output uses an installed Chrome, Edge, Chromium or (on macOS) Brave. Without one, you still
+get the HTML. To pick a specific browser, set `MDRESUME_BROWSER` to its path.
+
+## Use
+
+```bash
+mdresume init
+```
+
+This creates a sample `resume.md` and `resume.css`. It never overwrites existing files.
+
+It also starts a git project with a first commit, so you can keep a history of your resume.
+The generated PDF and HTML are left out through `.gitignore`. Inside an existing git project,
+git is left alone. Use `mdresume init --no-git` to skip this. To save a new version later:
+
+```bash
+git commit -am "Update experience"
+```
+
+Edit them, then run:
+
+```bash
+mdresume
+```
+
+| Command | What it does |
+|---|---|
+| `mdresume jane.md` | Build another file |
+| `mdresume --theme modern` | Use a theme: `classic`, `modern` or `compact` |
+| `mdresume --css my.css` | Use another CSS file |
+| `mdresume --output-dir out` | Write the results to another folder |
+| `mdresume --format pdf` | Create only `pdf` or only `html` |
+| `mdresume --max-pages 1` | Warn when the PDF is too long |
+| `mdresume --watch` | Rebuild on every save |
+
+## Markdown format
+
+```markdown
+---
+name: Jane Doe
+title: Backend Engineer
+email: jane@example.com
+phone: +1 555 010 0199
+location: Berlin, Germany
+website: https://example.com
+links:
+  - GitHub: https://github.com/example
+theme: modern
+---
+
+A short introduction.
+
+## Experience
+
+### Senior Engineer | Acme Corp | Berlin | 2022 – Present
+
+- Cut API latency by 40%
+```
+
+All details at the top are optional. `lang` is also accepted (default `en`). Without a
+`name`, the first `# Heading` is used.
+
+- `##` starts a section. Use any names, in any order.
+- `###` starts an entry: `Title | Organisation | Location | Dates`. Everything after the
+  title is optional. The last part counts as the date if it has a year or a word like
+  "Present". Write `\|` for a literal bar.
+- HTML inside the Markdown is passed through, so build only files you trust.
+
+## Styling
+
+`resume.css` beside the Markdown file is picked up automatically and loads after the theme,
+so your rules win. Most changes need one variable:
+
+```css
+:root { --accent: #8a2846; --font-size: 10.5pt; }
+@page { size: letter; }
+```
+
+Variables: `--font-body`, `--font-heading`, `--font-size`, `--line-height`, `--text`,
+`--muted`, `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`.
+
+Classes: `.name`, `.title`, `.contacts`, `.contact-email`, `.intro`, `.section`,
+`.section-title`, `.entry`, `.entry-title`, `.entry-org`, `.entry-location`, `.entry-date`,
+`.entry-body`. Each section also gets a class from its heading: `## Skills` becomes
+`.section-skills`.
+
+Image and font paths, including those in the CSS, are relative to the Markdown file. If you
+write the HTML to another folder, copy those files along with it.
+
+## Develop
+
+```bash
+uv run pytest
+```

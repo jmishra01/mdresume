@@ -1,0 +1,9 @@
+/* Sans-serif, bold name, accent colour. */
+:root {
+  --accent: #0b6e69;
+}
+.resume-header { border-bottom: 2pt solid var(--accent); padding-bottom: 9pt; }
+.name { font-size: 2.8em; font-weight: 700; letter-spacing: -.02em; }
+.title { color: var(--accent); font-weight: 600; }
+.section-title { font-size: 1.3em; }
+.entry-date { font-weight: 600; font-size: .93em; }

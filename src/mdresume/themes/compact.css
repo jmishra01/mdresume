@@ -1,0 +1,16 @@
+/* Tight spacing, with title, organisation and dates on one line. */
+:root {
+  --font-size: 9pt;
+  --line-height: 1.32;
+  --section-gap: 8pt;
+  --entry-gap: 5pt;
+  --item-gap: .5pt;
+  --accent: #24292f;
+}
+@page { margin: 10mm 12mm; }
+.name { font-size: 2em; }
+.section-title { border-bottom: .75pt solid var(--rule); margin-bottom: 3pt; }
+.entry-header { display: flex; flex-wrap: wrap; column-gap: .7em; }
+.entry-date { margin-left: auto; }
+.entry-body { margin-top: 1pt; }
+.contact a { color: inherit; }

@@ -1,0 +1,176 @@
+"""The `mdresume` command."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from importlib.resources import files
+from pathlib import Path
+
+from . import ResumeError, __version__
+from .history import start_history
+from .parser import parse
+from .pdf import write_pdf
+from .render import DEFAULT_THEME, render, themes
+
+DEFAULT_INPUT = "resume.md"
+LOCAL_CSS = "resume.css"
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    try:
+        if argv[:1] == ["init"]:
+            return _init(argv[1:])
+        return _build_command(argv)
+    except ResumeError as exc:
+        _warn(f"Error: {exc}")
+    except OSError as exc:
+        _warn(f"Error: {exc.strerror or exc}: {exc.filename}" if exc.filename else f"Error: {exc}")
+    except KeyboardInterrupt:
+        return 130
+    return 1
+
+
+def _warn(message: str) -> None:
+    print(message, file=sys.stderr)
+
+
+def _positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
+def _init(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="mdresume init", description="Create a sample resume.md and resume.css, with a git history."
+    )
+    parser.add_argument("directory", nargs="?", type=Path, default=Path("."))
+    parser.add_argument("--no-git", action="store_true", help="do not create a git project")
+    args = parser.parse_args(argv)
+    args.directory.mkdir(parents=True, exist_ok=True)
+    names = [DEFAULT_INPUT, LOCAL_CSS]
+    for name in names:
+        target = args.directory / name
+        content = (files("mdresume") / "sample" / name).read_text(encoding="utf-8")
+        try:
+            with target.open("x", encoding="utf-8") as handle:
+                handle.write(content)
+            print(f"Created {target}")
+        except FileExistsError:
+            print(f"Kept existing {target}")
+    if not args.no_git:
+        print(start_history(args.directory, names))
+    print("Edit resume.md, then run: mdresume")
+    return 0
+
+
+def _build_command(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="mdresume",
+        description="Turn a Markdown file into a PDF and HTML resume.",
+        epilog="Run 'mdresume init' to create a sample resume.md and resume.css.",
+    )
+    parser.add_argument("file", nargs="?", type=Path, default=Path(DEFAULT_INPUT),
+                        help="Markdown file (default: resume.md)")
+    parser.add_argument("-t", "--theme", choices=themes(),
+                        help=f"built-in theme (default: {DEFAULT_THEME})")
+    parser.add_argument("-c", "--css", type=Path,
+                        help="local CSS file (default: resume.css beside the Markdown file)")
+    parser.add_argument("-o", "--output-dir", type=Path,
+                        help="where to write the results (default: beside the Markdown file)")
+    parser.add_argument("-f", "--format", choices=("all", "pdf", "html"), default="all",
+                        help="what to create (default: all)")
+    parser.add_argument("--max-pages", type=_positive, metavar="N",
+                        help="warn if the PDF is longer than N pages")
+    parser.add_argument("-w", "--watch", action="store_true",
+                        help="rebuild whenever the Markdown or CSS changes")
+    parser.add_argument("--version", action="version", version=f"mdresume {__version__}")
+    args = parser.parse_args(argv)
+    if args.max_pages and args.format == "html":
+        parser.error("--max-pages needs PDF output")
+
+    if not args.watch:
+        build(args)
+        return 0
+    return _watch(args)
+
+
+def _css_path(args) -> Path:
+    return args.css or args.file.parent / LOCAL_CSS
+
+
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise ResumeError(f"{path} is not a UTF-8 text file.") from exc
+
+
+def build(args) -> None:
+    source: Path = args.file
+    if not source.is_file():
+        hint = " Run 'mdresume init' to create one." if source == Path(DEFAULT_INPUT) else ""
+        raise ResumeError(f"{source} was not found.{hint}")
+    css_path = _css_path(args)
+    if args.css and not css_path.is_file():
+        raise ResumeError(f"CSS file {css_path} was not found.")
+
+    resume = parse(_read(source))
+    if not resume.name:
+        _warn("Warning: no name found. Add 'name: Your Name' at the top of the file.")
+    theme = args.theme or resume.meta.get("theme") or DEFAULT_THEME
+    css = _read(css_path) if css_path.is_file() else ""
+
+    out_dir = args.output_dir or source.parent
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.format != "pdf":
+        target = out_dir / f"{source.stem}.html"
+        if target.resolve() == source.resolve():
+            raise ResumeError(f"The output would overwrite {source}. Rename it to end in .md.")
+        target.write_text(render(resume, theme, css), encoding="utf-8")
+        print(f"Created {target}")
+    if args.format != "html":
+        target = out_dir / f"{source.stem}.pdf"
+        # The page is printed from a temporary folder, so point relative
+        # images and fonts back at the Markdown file's folder.
+        base_url = source.resolve().parent.as_uri() + "/"
+        pages = write_pdf(render(resume, theme, css, base_url), target)
+        print(f"Created {target} ({pages} page{'s' if pages != 1 else ''})")
+        if args.max_pages and pages > args.max_pages:
+            _warn(f"Warning: the resume is {pages} pages, over your limit of {args.max_pages}. "
+                  "Trim it or try --theme compact.")
+
+
+def _snapshot(args) -> tuple:
+    def stamp(path: Path):
+        try:
+            stat = path.stat()
+            return stat.st_mtime_ns, stat.st_size
+        except OSError:
+            return None
+
+    return stamp(args.file), stamp(_css_path(args))
+
+
+def _watch(args) -> int:
+    print(f"Watching {args.file} and {_css_path(args)}. Press Ctrl+C to stop.", flush=True)
+    seen = None
+    try:
+        while True:
+            current = _snapshot(args)
+            if current != seen:
+                seen = current
+                try:
+                    build(args)
+                except (ResumeError, OSError) as exc:
+                    _warn(f"Error: {exc}")
+                sys.stdout.flush()
+            time.sleep(0.4)
+    except KeyboardInterrupt:
+        print("\nStopped.")
+        return 0

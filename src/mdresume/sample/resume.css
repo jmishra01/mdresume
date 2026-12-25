@@ -1,0 +1,19 @@
+/* Your own styles. They load last, so they win over the theme.
+   Remove the comment marks around a line to use it. */
+
+:root {
+  /* --accent: #8a2846; */
+  /* --font-body: Arial, sans-serif; */
+  /* --font-size: 10.5pt; */
+  /* --line-height: 1.4; */
+  /* --section-gap: 12pt; */
+}
+
+/* US Letter paper instead of A4: */
+/* @page { size: letter; margin: 0.6in; } */
+
+/* Style one section by its heading, for example "## Skills": */
+/* .section-skills { font-size: 0.95em; } */
+
+/* Main classes: .name .title .contacts .intro .section .section-title
+   .entry .entry-title .entry-org .entry-location .entry-date .entry-body */

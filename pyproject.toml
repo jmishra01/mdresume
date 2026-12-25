@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mdresume"
+version = "0.1.0"
+description = "Turn a Markdown file into a well-structured PDF and HTML resume, styled with CSS."
+readme = "README.md"
+requires-python = ">=3.10"
+keywords = ["resume", "cv", "markdown", "pdf", "css"]
+dependencies = [
+    "markdown-it-py>=3.0",
+    "PyYAML>=6.0",
+    "Jinja2>=3.1",
+    "pypdf>=4.0",
+]
+
+[project.scripts]
+mdresume = "mdresume.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mdresume"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

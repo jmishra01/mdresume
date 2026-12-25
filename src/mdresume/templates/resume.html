@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+{% if base_url %}
+<base href="{{ base_url }}">
+{% endif %}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ resume.name ~ " – Resume" if resume.name else "Resume" }}</title>
+{% for css in styles %}
+<style>
+{{ css | html }}
+</style>
+{% endfor %}
+</head>
+<body class="theme-{{ theme }}">
+<main class="resume">
+<header class="resume-header">
+{% if resume.name %}
+<h1 class="name">{{ resume.name }}</h1>
+{% endif %}
+{% if resume.title %}
+<p class="title">{{ resume.title }}</p>
+{% endif %}
+{% if resume.contacts %}
+<ul class="contacts">
+{% for contact in resume.contacts %}
+<li class="contact contact-{{ contact.kind }}">{% if contact.url %}<a href="{{ contact.url }}">{{ contact.text }}</a>{% else %}{{ contact.text }}{% endif %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+</header>
+{% if resume.intro %}
+<div class="intro">{{ resume.intro | html }}</div>
+{% endif %}
+{% for section in resume.sections %}
+<section class="section section-{{ section.slug }}">
+<h2 class="section-title">{{ section.title | html }}</h2>
+{% if section.body %}
+<div class="section-body">{{ section.body | html }}</div>
+{% endif %}
+{% for entry in section.entries %}
+<article class="entry">
+<header class="entry-header">
+<h3 class="entry-title">{{ entry.title | html }}</h3>
+{% if entry.org or entry.location %}
+<p class="entry-meta">{% if entry.org %}<span class="entry-org">{{ entry.org | html }}</span>{% endif %}{% if entry.location %} <span class="entry-location">{{ entry.location | html }}</span>{% endif %}</p>
+{% endif %}
+{% if entry.date %}
+<p class="entry-date">{{ entry.date | html }}</p>
+{% endif %}
+</header>
+{% if entry.body %}
+<div class="entry-body">{{ entry.body | html }}</div>
+{% endif %}
+</article>
+{% endfor %}
+</section>
+{% endfor %}
+</main>
+</body>
+</html>

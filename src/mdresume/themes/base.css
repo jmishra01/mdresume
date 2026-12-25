@@ -1,0 +1,67 @@
+:root {
+  --font-body: Helvetica, Arial, "Liberation Sans", sans-serif;
+  --font-heading: var(--font-body);
+  --font-size: 10pt;
+  --line-height: 1.45;
+  --text: #1f2328;
+  --muted: #57606a;
+  --accent: #1f4e79;
+  --rule: #c9d1d9;
+  --section-gap: 14pt;
+  --entry-gap: 9pt;
+  --item-gap: 2pt;
+}
+
+@page { size: A4; margin: 14mm 16mm; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  color: var(--text);
+  font: var(--font-size) / var(--line-height) var(--font-body);
+  overflow-wrap: break-word;
+  /* Ligatures such as "fi" can come out as odd characters in resume scanners. */
+  font-variant-ligatures: none;
+}
+h1, h2, h3, h4, p, ul, ol { margin: 0; padding: 0; }
+h1, h2, h3, h4 { font-family: var(--font-heading); line-height: 1.25; }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; }
+
+.name { font-size: 2.4em; }
+.title { font-size: 1.15em; color: var(--muted); }
+.contacts { display: flex; flex-wrap: wrap; list-style: none; gap: 0 1.4em; margin-top: 4pt; }
+.contact a, .intro a, .section a { color: var(--accent); }
+.intro { margin-top: 10pt; }
+
+.section { margin-top: var(--section-gap); }
+.section-title { font-size: 1.15em; color: var(--accent); margin-bottom: 5pt; }
+.entry + .entry, .section-body + .entry { margin-top: var(--entry-gap); }
+
+.entry-header { display: grid; grid-template-columns: 1fr auto; column-gap: 1.5em; align-items: baseline; }
+.entry-title { font-size: 1.05em; grid-area: 1 / 1; }
+.entry-meta { grid-area: 2 / 1; color: var(--muted); }
+.entry-date { grid-area: 1 / 2; color: var(--muted); text-align: right; white-space: nowrap; }
+.entry-org { font-weight: 600; }
+.entry-org + .entry-location::before { content: "· "; }
+.entry-body { margin-top: 2pt; }
+
+:is(.intro, .section-body, .entry-body) :is(ul, ol) { padding-left: 1.3em; }
+:is(.intro, .section-body, .entry-body) li + li { margin-top: var(--item-gap); }
+:is(.intro, .section-body, .entry-body) > * + * { margin-top: 4pt; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 2pt 8pt 2pt 0; vertical-align: top; }
+
+/* Keep headings with the text that follows them, and bullets whole. */
+.section-title, .entry-header { break-after: avoid; break-inside: avoid; }
+li, tr { break-inside: avoid; }
+p { orphans: 2; widows: 2; }
+
+@media screen {
+  body { background: #eceff2; }
+  .resume { max-width: 210mm; margin: 24px auto; padding: 14mm 16mm; background: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .18); }
+}
+@media screen and (max-width: 700px) {
+  .resume { margin: 0; padding: 20px; box-shadow: none; }
+}

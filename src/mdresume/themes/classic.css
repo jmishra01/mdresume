@@ -1,0 +1,12 @@
+/* Serif, centred header, ruled section headings. */
+:root {
+  --font-body: Georgia, "Times New Roman", "Liberation Serif", serif;
+  --accent: #1f3a5f;
+}
+.resume-header { text-align: center; }
+.name { font-weight: 600; }
+.title { font-style: italic; }
+.contacts { justify-content: center; }
+.section-title { text-transform: uppercase; letter-spacing: .06em; font-size: 1.05em; border-bottom: .75pt solid var(--rule); padding-bottom: 2pt; }
+.entry-meta { font-style: italic; }
+.entry-org { font-weight: 400; }
