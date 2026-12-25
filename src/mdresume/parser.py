@@ -58,14 +58,14 @@ class Resume:
 def parse(text: str, version: str | None = None) -> Resume:
     """Parse the whole resume, or only what belongs in `version`."""
     text = text.removeprefix("\ufeff").replace("\r\n", "\n")
-    meta, body = _split_front_matter(text)
+    meta, body = split_front_matter(text)
     versions = version_details(meta)
     if version is not None:
         version = _slug(version)
         meta = {**meta, **versions.get(version, {})}
     resume = Resume(
-        name=_text(meta, "name"),
-        title=_text(meta, "title"),
+        name=detail(meta, "name"),
+        title=detail(meta, "title"),
         contacts=_contacts(meta),
         meta=meta,
     )
@@ -137,7 +137,7 @@ def _section_slugs(tokens: list) -> set[str]:
 
 def _move_to_sidebar(resume: Resume, left_out: set[str]) -> None:
     """Move the sections named by `sidebar` out of the main column, in the order given."""
-    resume.sidebar_position = _text(resume.meta, "sidebar-position").lower() or "right"
+    resume.sidebar_position = detail(resume.meta, "sidebar-position").lower() or "right"
     if resume.sidebar_position not in ("left", "right"):
         raise ResumeError("'sidebar-position' must be 'left' or 'right'.")
     names = resume.meta.get("sidebar") or []
@@ -157,7 +157,7 @@ def _move_to_sidebar(resume: Resume, left_out: set[str]) -> None:
         resume.sections = [s for s in resume.sections if s.slug != slug]
 
 
-def _split_front_matter(text: str) -> tuple[dict, str]:
+def split_front_matter(text: str) -> tuple[dict, str]:
     match = _FRONT_MATTER.match(text)
     if not match:
         return {}, text
@@ -180,7 +180,8 @@ def _split_front_matter(text: str) -> tuple[dict, str]:
     return {str(k).lower(): v for k, v in meta.items()}, text[match.end():]
 
 
-def _text(meta: dict, key: str) -> str:
+def detail(meta: dict, key: str) -> str:
+    """Return a single value from the details at the top of a file."""
     value = meta.get(key, "")
     if not isinstance(value, str):
         raise ResumeError(f"'{key}' at the top of the file must be a single value.")
@@ -189,13 +190,13 @@ def _text(meta: dict, key: str) -> str:
 
 def _contacts(meta: dict) -> list[Contact]:
     contacts = []
-    if email := _text(meta, "email"):
+    if email := detail(meta, "email"):
         contacts.append(Contact("email", email, f"mailto:{email}"))
-    if phone := _text(meta, "phone"):
+    if phone := detail(meta, "phone"):
         contacts.append(Contact("phone", phone, "tel:" + re.sub(r"[^\d+]", "", phone)))
-    if location := _text(meta, "location"):
+    if location := detail(meta, "location"):
         contacts.append(Contact("location", location))
-    if website := _text(meta, "website"):
+    if website := detail(meta, "website"):
         contacts.append(Contact("website", _bare(website), _url(website)))
 
     links = meta.get("links") or []

@@ -47,6 +47,10 @@ mdresume check [FILE]        Read the PDF back as text and report problems; writ
   --text                     Only print the text found in the PDF
 mdresume match JOB [FILE]    Compare FILE with a job posting in the text file JOB (- reads stdin)
   --for NAME                 Compare a tailored version, and list what it leaves out
+mdresume letter [LETTER]     Build a cover letter (default: letter.md) with the resume's header and style
+  --new                      Create a sample LETTER instead; never overwrites
+  -r, --resume PATH          The resume to use (default: resume.md beside the letter)
+  -t, -c, -o, -f, -w, --fit, --max-pages   As above
 mdresume init [DIR] [--no-git | --publish]
 ```
 
@@ -132,6 +136,13 @@ Content:
 - Do not put the name in a `#` heading when `name` is set, or it appears twice.
 - Do not write `---` directly under a line of text. Markdown reads that line as a `##` heading.
 - HTML is passed through unchanged, so build only trusted files.
+
+## Cover letters
+
+A letter is a separate file: YAML details between `---` lines, then ordinary Markdown from the
+greeting to the signature. Details, all optional: `to` (a list of address lines), `date`, `subject`,
+`for` (a version of the resume to take the title and contacts from) and `theme`. Do not repeat the
+name or contact details at the top, because they come from the resume.
 
 ## Tailored versions
 

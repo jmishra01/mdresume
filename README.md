@@ -56,6 +56,7 @@ mdresume
 | `mdresume --max-pages 1` | Only warn when the PDF is too long |
 | `mdresume check` | Look for problems before you send it. See [below](#check-your-resume) |
 | `mdresume match job.txt` | Compare your resume with a job posting. See [below](#match-a-job-posting) |
+| `mdresume letter` | Build a matching cover letter. See [below](#cover-letter) |
 | `mdresume --watch` | Rebuild on every save, with a live preview in your browser |
 
 `--watch` opens a preview tab in your default browser and reloads it each time you save the
@@ -97,6 +98,37 @@ version. Use `mdresume match -` to paste the posting instead.
 
 Nothing leaves your computer. It compares words, not meaning, so read the list with care and add
 only what is true. It works best with postings in English.
+
+### Cover letter
+
+```bash
+mdresume letter --new
+```
+
+This creates a sample `letter.md` beside your resume. Edit it, then run `mdresume letter` to get
+`letter.pdf` and `letter.html`. The name, contact details, theme and CSS come from `resume.md`, so
+the two always match.
+
+```markdown
+---
+to:
+  - Hiring Team
+  - Acme Corp
+date: 25 December 2026
+subject: Application for Backend Engineer
+for: backend
+---
+
+Dear Hiring Team,
+```
+
+All details at the top are optional. `for` takes the title and contact details from a
+[tailored version](#tailored-versions), and `theme` changes the theme for this letter only.
+
+For several jobs, give each letter a name: `mdresume letter --new letter-acme.md`, then
+`mdresume letter letter-acme.md`. If the resume is elsewhere, add `--resume path/to/resume.md`.
+`--theme`, `--css`, `--output-dir`, `--format`, `--fit`, `--max-pages` and `--watch` work as they
+do for the resume. `{for: ...}` tags do not work inside a letter.
 
 ### Fit to pages
 
@@ -252,13 +284,14 @@ so your rules win. Most changes need one variable:
 ```
 
 Variables: `--font-body`, `--font-heading`, `--font-size`, `--line-height`, `--text`,
-`--muted`, `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`. The `swiss`
+`--muted`, `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`, `--letter-gap`. The `swiss`
 theme also has `--indent`, the width of its left margin column. With a sidebar, use
 `--sidebar-width` and `--sidebar-gap`.
 
 Classes: `.name`, `.title`, `.contacts`, `.contact-email`, `.intro`, `.section`,
 `.section-title`, `.entry`, `.entry-title`, `.entry-org`, `.entry-location`, `.entry-date`,
-`.entry-body`, `.columns`, `.main-column`, `.sidebar`. Each section also gets a class from its heading: `## Skills` becomes
+`.entry-body`, `.columns`, `.main-column`, `.sidebar`, and in a cover letter `.letter`,
+`.letter-to`, `.letter-date`, `.letter-subject`, `.letter-body`. Each section also gets a class from its heading: `## Skills` becomes
 `.section-skills`.
 
 Image and font paths, including those in the CSS, are relative to the Markdown file. If you
