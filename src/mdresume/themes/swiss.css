@@ -1,0 +1,23 @@
+/* Section headings in the left margin under full-width rules, with the text on one indented edge. */
+:root {
+  --accent: #b3341f;
+  --rule: #1f2328;
+  --section-gap: 11pt;
+  --indent: 36mm;
+}
+.resume-header, .intro, .section-body, .entry { margin-left: var(--indent); }
+.name { font-size: 3em; font-weight: 700; letter-spacing: -.025em; line-height: 1.05; }
+.title { font-size: 1.3em; margin-top: 2pt; }
+.contacts { margin-top: 8pt; }
+.contact a { color: inherit; }
+
+/* Headings keep a line of their own. Beside the text, resume scanners would
+   read "Experience Senior Engineer" as one line. */
+.section { border-top: .75pt solid var(--rule); padding-top: 4pt; }
+.section-title { font-size: 1em; margin-bottom: 0; }
+.entry-title { font-size: 1.05em; }
+
+@media screen and (max-width: 700px) {
+  :root { --indent: 0; }
+  .section-title { margin-bottom: 5pt; }
+}

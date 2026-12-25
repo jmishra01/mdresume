@@ -36,12 +36,16 @@ mdresume
 | Command | What it does |
 |---|---|
 | `mdresume jane.md` | Build another file |
-| `mdresume --theme modern` | Use a theme: `classic`, `modern` or `compact` |
+| `mdresume --theme modern` | Use a theme: `classic`, `modern`, `compact` or `swiss` |
 | `mdresume --css my.css` | Use another CSS file |
 | `mdresume --output-dir out` | Write the results to another folder |
 | `mdresume --format pdf` | Create only `pdf` or only `html` |
 | `mdresume --max-pages 1` | Warn when the PDF is too long |
-| `mdresume --watch` | Rebuild on every save |
+| `mdresume --watch` | Rebuild on every save, with a live preview in your browser |
+
+`--watch` opens a preview tab in your default browser and reloads it each time you save the
+Markdown or CSS. The preview is served only on your own computer, normally at
+`http://127.0.0.1:8765/`. Build errors show at the bottom of the page. Press Ctrl+C to stop.
 
 ## Markdown format
 
@@ -87,7 +91,8 @@ so your rules win. Most changes need one variable:
 ```
 
 Variables: `--font-body`, `--font-heading`, `--font-size`, `--line-height`, `--text`,
-`--muted`, `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`.
+`--muted`, `--accent`, `--rule`, `--section-gap`, `--entry-gap`, `--item-gap`. The `swiss`
+theme also has `--indent`, the width of its left margin column.
 
 Classes: `.name`, `.title`, `.contacts`, `.contact-email`, `.intro`, `.section`,
 `.section-title`, `.entry`, `.entry-title`, `.entry-org`, `.entry-location`, `.entry-date`,

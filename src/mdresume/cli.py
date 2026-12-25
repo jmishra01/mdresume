@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+import webbrowser
 from importlib.resources import files
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from . import ResumeError, __version__
 from .history import start_history
 from .parser import parse
 from .pdf import write_pdf
+from .preview import Preview
 from .render import DEFAULT_THEME, render, themes
 
 DEFAULT_INPUT = "resume.md"
@@ -87,7 +89,7 @@ def _build_command(argv: list[str]) -> int:
     parser.add_argument("--max-pages", type=_positive, metavar="N",
                         help="warn if the PDF is longer than N pages")
     parser.add_argument("-w", "--watch", action="store_true",
-                        help="rebuild whenever the Markdown or CSS changes")
+                        help="rebuild whenever the Markdown or CSS changes, with a live preview in your browser")
     parser.add_argument("--version", action="version", version=f"mdresume {__version__}")
     args = parser.parse_args(argv)
     if args.max_pages and args.format == "html":
@@ -110,7 +112,7 @@ def _read(path: Path) -> str:
         raise ResumeError(f"{path} is not a UTF-8 text file.") from exc
 
 
-def build(args) -> None:
+def build(args, preview: Preview | None = None) -> None:
     source: Path = args.file
     if not source.is_file():
         hint = " Run 'mdresume init' to create one." if source == Path(DEFAULT_INPUT) else ""
@@ -124,6 +126,8 @@ def build(args) -> None:
         _warn("Warning: no name found. Add 'name: Your Name' at the top of the file.")
     theme = args.theme or resume.meta.get("theme") or DEFAULT_THEME
     css = _read(css_path) if css_path.is_file() else ""
+    if preview:  # before the PDF, which takes a few seconds
+        preview.show(render(resume, theme, css))
 
     out_dir = args.output_dir or source.parent
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -158,19 +162,26 @@ def _snapshot(args) -> tuple:
 
 
 def _watch(args) -> int:
-    print(f"Watching {args.file} and {_css_path(args)}. Press Ctrl+C to stop.", flush=True)
+    preview = Preview(args.file.parent)
+    preview.start()
+    print(f"Watching {args.file} and {_css_path(args)}. Press Ctrl+C to stop.")
+    print(f"Preview: {preview.url}", flush=True)
     seen = None
     try:
+        webbrowser.open(preview.url)
         while True:
             current = _snapshot(args)
             if current != seen:
                 seen = current
                 try:
-                    build(args)
+                    build(args, preview)
                 except (ResumeError, OSError) as exc:
                     _warn(f"Error: {exc}")
+                    preview.fail(f"Error: {exc}")
                 sys.stdout.flush()
             time.sleep(0.4)
     except KeyboardInterrupt:
         print("\nStopped.")
         return 0
+    finally:
+        preview.stop()
