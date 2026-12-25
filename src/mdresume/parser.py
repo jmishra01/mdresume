@@ -9,6 +9,7 @@ import yaml
 from markdown_it import MarkdownIt
 
 from . import ResumeError
+from .versions import select, slug as _slug, version_details
 
 _FRONT_MATTER = re.compile(r"\A---[ \t]*\n(.*?)^---[ \t]*(?:\n|\Z)", re.S | re.M)
 _SEPARATOR = re.compile(r"\s+(?<!\\)\|\s+")
@@ -53,9 +54,14 @@ class Resume:
     meta: dict = field(default_factory=dict)
 
 
-def parse(text: str) -> Resume:
+def parse(text: str, version: str | None = None) -> Resume:
+    """Parse the whole resume, or only what belongs in `version`."""
     text = text.removeprefix("\ufeff").replace("\r\n", "\n")
     meta, body = _split_front_matter(text)
+    versions = version_details(meta)
+    if version is not None:
+        version = _slug(version)
+        meta = {**meta, **versions.get(version, {})}
     resume = Resume(
         name=_text(meta, "name"),
         title=_text(meta, "title"),
@@ -66,6 +72,10 @@ def parse(text: str) -> Resume:
     md = MarkdownIt("commonmark", {"typographer": False}).enable(["table", "strikethrough"])
     env: dict = {}
     tokens = md.parse(body, env)
+    selected = select(tokens, md, env, versions, version)
+    # A sidebar may name a section that this version leaves out.
+    all_sections = _section_slugs(tokens) if version else set()
+    tokens = selected
 
     def inline(source: str) -> str:
         return md.renderInline(source, env)
@@ -110,11 +120,21 @@ def parse(text: str) -> Resume:
         pending.append(token)
         i += 1
     flush()
-    _move_to_sidebar(resume)
+    if version:
+        resume.sections = [s for s in resume.sections if s.body or s.entries]
+    _move_to_sidebar(resume, all_sections - {s.slug for s in resume.sections})
     return resume
 
 
-def _move_to_sidebar(resume: Resume) -> None:
+def _section_slugs(tokens: list) -> set[str]:
+    return {
+        _slug(_plain(tokens[i + 1]))
+        for i, token in enumerate(tokens)
+        if token.type == "heading_open" and token.level == 0 and token.tag == "h2"
+    }
+
+
+def _move_to_sidebar(resume: Resume, left_out: set[str]) -> None:
     """Move the sections named by `sidebar` out of the main column, in the order given."""
     resume.sidebar_position = _text(resume.meta, "sidebar-position").lower() or "right"
     if resume.sidebar_position not in ("left", "right"):
@@ -126,6 +146,8 @@ def _move_to_sidebar(resume: Resume) -> None:
         raise ResumeError("'sidebar' must be a list of section headings, for example '[Skills, Education]'.")
     headings = ", ".join(s.slug.replace("-", " ") for s in resume.sections) or "none"
     for slug in dict.fromkeys(_slug(n) for n in names):
+        if slug in left_out:
+            continue
         found = [s for s in resume.sections if s.slug == slug]
         if not found:
             name = next(n for n in names if _slug(n) == slug)
@@ -212,7 +234,3 @@ def _plain(token) -> str:
         for t in token.children or []
         if t.type in ("text", "code_inline", "softbreak", "hardbreak")
     ).strip()
-
-
-def _slug(value: str) -> str:
-    return re.sub(r"[\W_]+", "-", value.lower()).strip("-") or "untitled"

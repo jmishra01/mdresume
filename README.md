@@ -36,6 +36,7 @@ mdresume
 | Command | What it does |
 |---|---|
 | `mdresume jane.md` | Build another file |
+| `mdresume --for backend` | Build a tailored version. See [below](#tailored-versions) |
 | `mdresume --theme modern` | Use a theme: `classic`, `modern`, `compact` or `swiss` |
 | `mdresume --css my.css` | Use another CSS file |
 | `mdresume --output-dir out` | Write the results to another folder |
@@ -95,6 +96,43 @@ sidebar-position: left
 They appear in the order you list them, and the other sections stay in the main column. Case
 does not matter. In the PDF's text, the main column comes before the sidebar, but some resume
 scanners still handle columns badly, so one column is the safer choice for online applications.
+
+### Tailored versions
+
+Keep everything in one file and mark what belongs only in some versions, with `{for: ...}` at
+the end of a heading, paragraph or bullet:
+
+```markdown
+### Senior Engineer | Acme Corp | 2022 – Present
+
+- Mentored three engineers
+- Cut API latency by 40% {for: backend}
+- Built the event pipeline {for: backend, data}
+
+## Publications {for: data}
+```
+
+`mdresume --for backend` then creates `resume-backend.pdf` and `resume-backend.html`. Content
+without a tag is in every version. A tag on a `##` or `###` heading covers everything under it,
+and one on a bullet covers the bullets nested in it. Sections left with nothing in them are
+dropped.
+
+Without `--for`, you get the full resume with everything in it. The tags are never shown.
+
+A version can also change any of the details at the top:
+
+```yaml
+title: Software Engineer
+versions:
+  backend:
+    title: Backend Engineer
+  data:
+    title: Data Engineer
+    sidebar: [Skills]
+```
+
+`versions` is optional. If you use it, list every version there, so that a misspelled tag is
+reported instead of quietly hiding content.
 
 ## Styling
 
