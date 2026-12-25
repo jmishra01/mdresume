@@ -3,12 +3,23 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "mdresume"
-version = "0.1.0"
+# "mdresume" is too similar to an existing PyPI project, so only the command uses it.
+name = "mdresume-cli"
+dynamic = ["version"]
 description = "Turn a Markdown file into a well-structured PDF and HTML resume, styled with CSS."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Jitendra Mishra" }]
 requires-python = ">=3.10"
 keywords = ["resume", "cv", "markdown", "pdf", "css"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
 dependencies = [
     "markdown-it-py>=3.0",
     "PyYAML>=6.0",
@@ -16,11 +27,18 @@ dependencies = [
     "pypdf>=4.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/jmishra01/mdresume"
+Issues = "https://github.com/jmishra01/mdresume/issues"
+
 [project.scripts]
 mdresume = "mdresume.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
+
+[tool.hatch.version]
+path = "src/mdresume/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mdresume"]

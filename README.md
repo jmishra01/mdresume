@@ -4,13 +4,9 @@ Turn a Markdown file into a well-structured PDF and HTML resume, styled with CSS
 
 ## Install
 
-From this folder:
-
 ```bash
-uv tool install .
+uv tool install git+https://github.com/jmishra01/mdresume
 ```
-
-Or with pip, inside a virtual environment: `pip install .`
 
 PDF output uses an installed Chrome, Edge, Chromium or (on macOS) Brave. Without one, you still
 get the HTML. To pick a specific browser, set `MDRESUME_BROWSER` to its path.
@@ -106,3 +102,11 @@ write the HTML to another folder, copy those files along with it.
 ```bash
 uv run pytest
 ```
+
+To release, change the version in `src/mdresume/__init__.py`, push it, then publish a GitHub
+release with the matching tag, such as `v0.1.0`. The package is published to PyPI as
+`mdresume-cli`.
+
+## License
+
+MIT
