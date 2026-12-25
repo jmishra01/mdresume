@@ -225,6 +225,14 @@ Some things to know:
 - Plain `mdresume` still builds the full resume. The tags never show in the result.
 - `versions` is optional, but listing every version there means a misspelled tag is reported.
 
+To see which version suits a job, save the posting as `job.txt` and compare them:
+
+```bash
+mdresume match job.txt
+```
+
+It lists the skills your resume has and lacks, and how many each version covers.
+
 ## 9. Check the length and send it
 
 Get a warning if the PDF is longer than one page:
